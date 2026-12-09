@@ -1,181 +1,196 @@
-# 🏦 Conta Orchestrator — Orquestração Bancária com Camunda 8.8, Spring Boot & Angular 3D
+# Conta Orchestrator
 
-Orquestrador de abertura de contas bancárias desenvolvido em **Java 25 + Spring Boot 4.2.0 + Camunda 8.8** com frontend **Angular 22** na identidade visual do Banco Itaú, seguindo os princípios de **Arquitetura Hexagonal (Ports & Adapters)**, **Idempotência de Mensagens** e **100% de cobertura de testes automatizados (Unitários, Integração, Segurança, Estabilidade e E2E)**.
+Laboratório completo de abertura de contas bancárias com **Java 25**, **Spring Boot 4.2.0**, **Camunda 8.8**, **PostgreSQL**, **Angular 22** e Docker Compose.
 
-Todo o ciclo do processo BPMN — envio da proposta, acompanhamento ao vivo da instância, aprovação de tarefas humanas da mesa de análise e efetivação da conta — pode ser executado diretamente pelo frontend.
+O projeto demonstra uma orquestração BPMN ponta a ponta: o frontend envia uma proposta, os workers do Spring Boot validam antifraude e efetivam a conta, a mesa humana aprova ou nega propostas de renda menor e o backend registra histórico e auditoria em PostgreSQL.
 
----
+## Visão geral
 
-## 📐 Arquitetura e Fluxo BPMN
-
-O processo `abertura-conta-bancaria` modela o ciclo de vida completo de uma proposta desde a recepção assíncrona até a abertura efetiva ou rejeição por fraude:
-
-```text
-[Msg: Proposta Recebida]
-       │
-       ▼
-┌──────────────────────┐       (Erro: FRAUDE_DETECTADA)
-│  Validar Antifraude  │──────────────────────────────────► (( Conta Rejeitada ))
-└──────────┬───────────┘
-           │ (antifraudeOk = true)
-           ▼
-      ◇ Renda >= 5000? ◇
-       ├─── Sim (>= 5000) ─────────────────────────┐
-       │                                           ▼
-       └─── Não (Mesa) ──► [ Analisar Renda ] ──► (+) ──► [ Efetivar Conta ] ──► (( Conta Aberta ))
-                             (User Task)
+```mermaid
+flowchart LR
+    UI[Frontend Angular] -->|POST /propostas| API[Spring Boot]
+    API -->|Publica mensagem| CAM[Camunda 8.8]
+    CAM --> FRAUDE[validar-fraude]
+    FRAUDE -->|Renda alta| ABERTA[efetivar-conta]
+    FRAUDE -->|Renda baixa| MESA[Análise manual]
+    MESA -->|Aprovar| ABERTA
+    MESA -->|Negar| NEGADA[Conta negada]
+    FRAUDE -->|FRAUDE_DETECTADA| BLOQUEIO[Conta rejeitada]
+    API --> PG[(PostgreSQL)]
 ```
 
-### Destaques Técnicos da Implementação
+## Tecnologias
 
-* **Arquitetura Hexagonal Pura:** O núcleo de domínio (`domain/model`, `domain/usecase`, `domain/exception`) não possui dependência de frameworks de orquestração (`io.camunda.*`), permitindo evoluir regras de crédito e antifraude de forma isolada.
-* **SDK Unificado Camunda 8.8:** Utiliza `CamundaClient` e `@JobWorker` (`io.camunda.client`), além das APIs de consulta (`newVariableSearchRequest`, `newProcessInstanceGetRequest`, `newUserTaskSearchRequest`) e conclusão de tarefas humanas (`newCompleteUserTaskCommand`).
-* **Idempotência Garantida na Origem:** O `ZeebePropostaPublisher` publica a mensagem `msg_proposta_recebida` utilizando `propostaId` como `messageId` e `correlationKey` (com `timeToLive` de 24h), impedindo que retentativas ou reprocessamentos criem instâncias duplicadas (o broker rejeita duplicatas com `ALREADY_EXISTS`).
-* **Ciclo Completo no Frontend Angular:** O frontend em `conta-frontend` oferece cartão 3D interativo, simulador 3D de rota BPMN, *polling* em tempo real de status/conta gerada (`341-XXXXXXXX`) e mesa de aprovação manual integrada.
+| Camada | Tecnologia |
+| --- | --- |
+| Backend | Java 25, Spring Boot 4.2.0 |
+| Orquestração | Camunda 8.8.48, Zeebe SDK |
+| Persistência | PostgreSQL 17, Spring Data JPA |
+| Cache secundário de dados do Camunda | Elasticsearch 8.17.4 |
+| Frontend | Angular 22.3, Signals, Reactive Forms |
+| Testes backend | JUnit 5, Mockito, Spring Boot Test, JaCoCo |
+| Testes frontend | Angular Test Builder, Vitest e jsdom |
+| Infraestrutura | Docker Compose |
 
----
+## Fluxo BPMN
 
-## 🛠️ Stack Tecnológica
+O processo está definido em [abertura-conta-bancaria.bpmn](abertura-conta-bancaria.bpmn).
 
-| Camada | Tecnologia | Versão |
-| --- | --- | --- |
-| **Backend** | Java + Spring Boot | 25 / 4.2.0 |
-| **Frontend** | Angular (Standalone, Signals, Reactive Forms) | 22.3.0 |
-| **Motor BPMN / Orquestração** | Camunda 8 (`camunda-spring-boot-4-starter`) | 8.8.48 |
-| **Armazenamento Secundário** | Elasticsearch | 8.17.4 |
-| **Testes & Cobertura (Back)** | JUnit 5, Mockito, Spring Boot Test, JaCoCo | 0.8.14 |
-| **Testes (Front)** | Vitest + jsdom | 5.x |
-| **Infraestrutura Local** | Docker & Docker Compose | — |
+1. A proposta inicia o processo pela mensagem `msg_proposta_recebida`.
+2. O worker `validar-fraude` rejeita CPFs iniciados em `000`.
+3. Para renda igual ou superior a `5000`, o gateway segue diretamente para efetivação.
+4. Para renda inferior a `5000`, o processo aguarda a *user task* `Task_AnaliseManual`.
+5. A mesa pode aprovar ou negar a proposta.
+6. O worker `efetivar-conta` gera um número no formato `341-XXXXXXXX`.
 
----
-
-## 📂 Estrutura do Projeto
+## Estrutura
 
 ```text
-camunda-itau-lab/
-├── docker-compose.yml                          # Stack unificada (Camunda 8.8 + Elasticsearch 8.17.4)
-├── abertura-conta-bancaria.bpmn                # Definição do processo BPMN 2.0
-├── readme.md
-├── conta-orchestrator/                         # Backend Java / Spring Boot (porta 8090)
-│   ├── pom.xml                                 # Dependências + JaCoCo (mínimo 100% na fase verify)
+.
+├── abertura-conta-bancaria.bpmn
+├── docker-compose.yml
+├── apresentacao-cenarios.md
+├── relatorio-seguranca.md
+├── conta-orchestrator/
+│   ├── pom.xml
 │   └── src/
 │       ├── main/java/br/com/itau/conta/
-│       │   ├── ContaOrchestratorApplication.java
-│       │   ├── domain/
-│       │   │   ├── exception/FraudeDetectadaException.java
-│       │   │   ├── model/PropostaConta.java
-│       │   │   └── usecase/
-│       │   │       ├── EfetivarContaUseCase.java
-│       │   │       └── ValidarFraudeUseCase.java
-│       │   └── adapter/
-│       │       ├── in/
-│       │       │   ├── web/
-│       │       │   │   ├── PropostaController.java
-│       │       │   │   ├── PropostaStatusResponse.java
-│       │       │   │   └── TarefaManualResponse.java
-│       │       │   └── zeebe/
-│       │       │       ├── EfetivarContaWorker.java
-│       │       │       └── ValidarFraudeWorker.java
-│       │       └── out/zeebe/
-│       │           ├── CamundaProcessoAdapter.java
-│       │           └── ZeebePropostaPublisher.java
-│       └── test/java/br/com/itau/conta/        # 40 testes (Unit, Integration, Security, Stability, E2E)
-└── conta-frontend/                             # Frontend Angular 22 responsivo com efeitos 3D (porta 4200)
-    ├── proxy.conf.json                         # Proxy /propostas -> http://localhost:8090
+│       ├── main/resources/application.yml
+│       └── test/java/br/com/itau/conta/
+└── conta-frontend/
+    ├── package.json
+    ├── proxy.conf.json
     └── src/app/
-        ├── app.ts / app.html / app.scss
-        ├── core/
-        │   ├── models/proposta.model.ts
-        │   ├── services/proposta.service.ts
-        │   └── validators/cpf.validator.ts
-        └── features/
-            ├── card-3d/                        # Cartão 3D interativo com identidade visual Itaú
-            └── bpmn-flow-3d/                   # Visualizador 3D das etapas do processo BPMN
 ```
 
----
-
-## 🔌 Endpoints da API (`conta-orchestrator`)
+## API
 
 | Método | Rota | Descrição |
 | --- | --- | --- |
-| `POST` | `/propostas` | Publica `msg_proposta_recebida` no Camunda e inicia o fluxo (`202 Accepted`). |
-| `GET` | `/propostas/{propostaId}/status` | Consulta estado da instância (`ACTIVE`, `COMPLETED`, `TERMINATED`), `numeroConta` e `userTaskKey`. |
-| `GET` | `/propostas/tarefas` | Lista tarefas humanas pendentes (`Task_AnaliseManual`). |
-| `POST` | `/propostas/tarefas/{userTaskKey}/aprovar` | Conclui a tarefa humana no Camunda e libera a efetivação da conta. |
+| `POST` | `/propostas` | Publica uma proposta no Camunda |
+| `GET` | `/propostas/{propostaId}/status` | Consulta status, conta e tarefa pendente |
+| `GET` | `/propostas/tarefas` | Lista tarefas humanas pendentes |
+| `POST` | `/propostas/tarefas/{userTaskKey}/aprovar` | Aprova uma tarefa manual |
+| `POST` | `/propostas/tarefas/{userTaskKey}/negar` | Nega uma tarefa manual |
+| `GET` | `/propostas/historico` | Lista o histórico persistido no PostgreSQL |
+| `GET` | `/propostas/auditoria` | Lista eventos de auditoria, opcionalmente por `propostaId` |
 
----
+Exemplo de payload:
 
-## 🚀 Como Executar o Ambiente Completo
+```json
+{
+  "propostaId": "PROP-20261209-001",
+  "cpf": "12345678901",
+  "nomeCliente": "Ana Carolina Silva",
+  "rendaMensal": 8500
+}
+```
 
-### 1. Subir a Infraestrutura (Camunda 8.8 + Elasticsearch)
+## Execução local
 
-Na raiz do repositório (`camunda-itau-lab`):
+### Pré-requisitos
 
-```bash
+- Docker Desktop
+- Java 25
+- Maven
+- Node.js e npm
+
+### 1. Iniciar Camunda, Elasticsearch e PostgreSQL
+
+Na raiz do projeto:
+
+```powershell
 docker compose up -d
 ```
 
-Aguarde cerca de 30–40 segundos até que o broker exponha os serviços nas portas `8080` (REST/Operate/Tasklist) e `26500` (gRPC).
+Serviços principais:
 
-### 2. Realizar o Deploy do Diagrama BPMN
+- Camunda/Operate/REST: `http://localhost:8080`
+- Camunda gRPC: `localhost:26500`
+- Elasticsearch: `http://localhost:9200`
+- PostgreSQL: `localhost:5432`
 
-```bash
+### 2. Implantar o processo BPMN
+
+```powershell
 curl.exe -X POST "http://localhost:8080/v2/deployments" -F "resources=@abertura-conta-bancaria.bpmn"
 ```
 
-### 3. Iniciar o Backend Spring Boot (`conta-orchestrator`)
+### 3. Iniciar o backend
 
-```bash
+```powershell
 cd conta-orchestrator
 mvn spring-boot:run
 ```
 
-O backend sobe na porta **`8090`**.
+O backend fica disponível em `http://localhost:8090`.
 
-### 4. Iniciar o Frontend Angular (`conta-frontend`)
+Endpoints úteis:
+
+- Health: `http://localhost:8090/actuator/health`
+- Métricas: `http://localhost:8090/actuator/metrics`
+- Prometheus: `http://localhost:8090/actuator/prometheus`
+
+### 4. Iniciar o frontend
 
 Em outro terminal:
 
-```bash
+```powershell
 cd conta-frontend
+npm install
 npm start
 ```
 
-Acesse **`http://localhost:4200`**. As chamadas para `/propostas` são redirecionadas automaticamente para `http://localhost:8090` via [proxy.conf.json](file:///c:/Users/mdiaz/Projetos/camunda-itau-lab/conta-frontend/proxy.conf.json).
+Acesse `http://localhost:4200`. O proxy redireciona `/propostas` para `http://localhost:8090`.
 
----
+## Cenários do frontend
 
-## 🧪 Fluxos Disponíveis no Frontend
+- **Aprovação automática:** renda mensal maior ou igual a `5000`.
+- **Mesa manual:** renda mensal menor que `5000`, com ações de aprovar ou negar.
+- **Rejeição por fraude:** CPF iniciado em `000`.
+- **Idempotência:** reutilização de `propostaId` dentro da TTL de 24 horas do broker.
+- **Histórico e auditoria:** consulta dos registros persistidos em PostgreSQL.
 
-1. **Aprovação Automática (`rendaMensal >= 5000`)**: envia a proposta, passa pelo worker `validar-fraude`, segue pelo gateway FEEL e exibe o número da conta gerada (`341-XXXXXXXX`).
-2. **Mesa de Análise Humana (`rendaMensal < 5000`)**: o status exibe a tarefa pendente (`Task #...`) e o botão **Aprovar Renda Manualmente** tanto no painel de status quanto na seção **Mesa de Análise Humana**, concluindo o processo direto pela interface.
-3. **Rejeição por Fraude (`cpf` iniciado em `000`)**: o worker dispara o erro BPMN `FRAUDE_DETECTADA` e o fluxo encerra sem efetivar conta.
+## Testes
 
----
+### Backend
 
-## ✅ Testes Automatizados & Cobertura
+A suíte contém 63 testes distribuídos entre unidade, integração, segurança, estabilidade e E2E. O Maven está configurado para exigir 100% de cobertura de instruções, branches e linhas via JaCoCo.
 
-### Backend (`conta-orchestrator` — 40 testes, 100% JaCoCo)
-
-| Categoria | Classe(s) | O que valida |
-| --- | --- | --- |
-| **Unitários** | `ContaOrchestratorApplicationTest`, `PropostaContaTest`, `FraudeDetectadaExceptionTest`, `UseCasesContractTest`, `PropostaControllerTest`, `WorkersConstantsTest`, `ZeebePropostaPublisherTest`, `CamundaProcessoAdapterTest` | Domínio, workers, publicação/consulta no `CamundaClient` e conclusão de tarefas humanas. |
-| **Integração** | `PropostaControllerIntegrationTest` | Fluxo Spring MVC (`MockMvc`) + Jackson + `PropostaController` + `ZeebePropostaPublisher`. |
-| **Segurança** | `PropostaSecurityTest` | Payloads XSS/SQLi/CRLF/JNDI, bloqueio de métodos HTTP, proteção contra *mass assignment* e payloads grandes. |
-| **Estabilidade** | `PropostaStabilityTest` | Rajada concorrente (50 requisições), 100 requisições sequenciais e recuperação após falha transitória. |
-| **E2E (`@Tag("e2e")`)** | `PropostaE2ETest` | Deploy real do BPMN no Camunda 8.8 em Docker, execução real dos workers, erro `FRAUDE_DETECTADA` e idempotência. |
-
-```bash
+```powershell
 cd conta-orchestrator
-mvn clean verify                     # Executa todos os 40 testes (com Docker ativo) + check 100% JaCoCo
-mvn clean verify -DexcludedGroups=e2e # Executa sem Docker (exclui E2E)
+mvn clean verify
 ```
 
-### Frontend (`conta-frontend` — Build & Vitest)
+Para executar sem os testes E2E que dependem do Docker:
 
-```bash
+```powershell
+mvn clean verify -DexcludedGroups=e2e
+```
+
+### Frontend
+
+```powershell
 cd conta-frontend
 npm run build
 npm test -- --watch=false
 ```
+
+## Segurança e observabilidade
+
+- Validação de entrada com Jakarta Validation e padrões `allowlist`.
+- CPF mascarado antes da persistência e fora dos logs.
+- `X-Correlation-Id` validado e propagado pelo MDC.
+- Cabeçalhos defensivos em todas as respostas.
+- Tratamento centralizado e sanitizado de erros HTTP.
+- Métricas Micrometer e exportação Prometheus.
+- Health check próprio para o Camunda.
+
+Detalhes dos cenários e das remediações estão em:
+
+- [Apresentação dos cenários](apresentacao-cenarios.md)
+- [Relatório de segurança](relatorio-seguranca.md)
+
+## Observação de ambiente
+
+O Docker Compose e o `application.yml` usam configurações facilitadas para laboratório local, incluindo credenciais locais, autenticação não protegida da API do Camunda e health check sem detalhes. Antes de produção, devem ser substituídos por secrets, TLS, OAuth2/JWT, autenticação do Elasticsearch e rate limiting.
