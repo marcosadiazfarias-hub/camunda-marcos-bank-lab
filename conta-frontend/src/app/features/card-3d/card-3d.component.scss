@@ -1,0 +1,152 @@
+.card-stage {
+  perspective: 1100px;
+  padding: 0.5rem 0;
+}
+
+.itau-card-3d {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  padding: 1.65rem;
+  min-height: 235px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #ffffff;
+  background: linear-gradient(135deg, #003399 0%, #001c54 58%, #001033 100%);
+  box-shadow: 0 28px 50px -16px rgba(0, 24, 77, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transform-style: preserve-3d;
+  transition: transform 0.16s ease-out, box-shadow 0.25s ease, background 0.35s ease;
+  will-change: transform;
+
+  &.is-manual {
+    background: linear-gradient(135deg, #0b3a82 0%, #00235e 58%, #1d2642 100%);
+  }
+
+  &.is-fraud {
+    background: linear-gradient(135deg, #5c1414 0%, #2c0b16 62%, #130916 100%);
+  }
+}
+
+.card-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at var(--glare-x, 50%) var(--glare-y, 50%),
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(236, 112, 0, 0.1) 28%,
+    transparent 62%
+  );
+  mix-blend-mode: screen;
+}
+
+.card-grid-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.14;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.2) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.2) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.card-top,
+.card-middle,
+.card-bottom {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  transform: translateZ(24px);
+}
+
+.brand-mark {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.itau-square {
+  display: inline-flex;
+  border-radius: 8px;
+  box-shadow: 0 8px 18px rgba(236, 112, 0, 0.35);
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.segment {
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.protocol {
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.72);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.status-pill {
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: rgba(255, 209, 0, 0.16);
+  color: var(--itau-yellow);
+  border: 1px solid rgba(255, 209, 0, 0.4);
+}
+
+.card-middle {
+  margin: 1.25rem 0;
+}
+
+.income-readout {
+  text-align: right;
+
+  strong {
+    display: block;
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+}
+
+.label {
+  display: block;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.68);
+  margin-bottom: 0.2rem;
+}
+
+.holder,
+.cpf {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.cpf-block {
+  text-align: right;
+}
+
+@media (max-width: 480px) {
+  .itau-card-3d {
+    padding: 1.25rem;
+    min-height: 210px;
+  }
+
+  .income-readout strong {
+    font-size: 1.12rem;
+  }
+}

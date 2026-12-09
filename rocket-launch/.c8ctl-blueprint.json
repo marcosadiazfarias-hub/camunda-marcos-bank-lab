@@ -1,0 +1,9 @@
+{
+  "id": "rocket-launch",
+  "files": [
+    ".process-application",
+    "README.md",
+    "plot-destination.dmn",
+    "rocket-launch.bpmn"
+  ]
+}

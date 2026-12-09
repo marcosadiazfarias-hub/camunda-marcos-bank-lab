@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CamundaProcessoAdapter.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">conta-orchestrator</a> &gt; <a href="index.source.html" class="el_package">br.com.itau.conta.adapter.out.zeebe</a> &gt; <span class="el_source">CamundaProcessoAdapter.java</span></div><h1>CamundaProcessoAdapter.java</h1><pre class="source lang-java linenums">package br.com.itau.conta.adapter.out.zeebe;
+
+import br.com.itau.conta.adapter.in.web.PropostaStatusResponse;
+import br.com.itau.conta.adapter.in.web.TarefaManualResponse;
+import io.camunda.client.CamundaClient;
+import io.camunda.client.api.search.enums.UserTaskState;
+import io.camunda.client.api.search.response.ProcessInstance;
+import io.camunda.client.api.search.response.UserTask;
+import io.camunda.client.api.search.response.Variable;
+import org.springframework.stereotype.Component;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@Component
+public class CamundaProcessoAdapter {
+
+    private final CamundaClient camundaClient;
+
+<span class="fc" id="L21">    public CamundaProcessoAdapter(CamundaClient camundaClient) {</span>
+<span class="fc" id="L22">        this.camundaClient = camundaClient;</span>
+<span class="fc" id="L23">    }</span>
+
+    public PropostaStatusResponse consultarStatus(String propostaId) {
+<span class="fc" id="L26">        List&lt;Variable&gt; matches = camundaClient.newVariableSearchRequest()</span>
+<span class="fc" id="L27">                .filter(f -&gt; f.name(&quot;propostaId&quot;).value(&quot;\&quot;&quot; + propostaId + &quot;\&quot;&quot;))</span>
+<span class="fc" id="L28">                .send()</span>
+<span class="fc" id="L29">                .join()</span>
+<span class="fc" id="L30">                .items();</span>
+
+<span class="fc bfc" id="L32" title="All 2 branches covered.">        if (matches.isEmpty()) {</span>
+<span class="fc" id="L33">            return new PropostaStatusResponse(propostaId, null, &quot;AGUARDANDO_INDEXACAO&quot;, null, null, null, null);</span>
+        }
+
+<span class="fc" id="L36">        Long processInstanceKey = matches.getFirst().getProcessInstanceKey();</span>
+<span class="fc" id="L37">        ProcessInstance instance = camundaClient.newProcessInstanceGetRequest(processInstanceKey)</span>
+<span class="fc" id="L38">                .send()</span>
+<span class="fc" id="L39">                .join();</span>
+
+<span class="fc" id="L41">        Map&lt;String, String&gt; vars = buscarVariaveisDaInstancia(processInstanceKey);</span>
+<span class="fc" id="L42">        List&lt;UserTask&gt; openTasks = camundaClient.newUserTaskSearchRequest()</span>
+<span class="fc" id="L43">                .filter(f -&gt; f.processInstanceKey(processInstanceKey).state(UserTaskState.CREATED))</span>
+<span class="fc" id="L44">                .send()</span>
+<span class="fc" id="L45">                .join()</span>
+<span class="fc" id="L46">                .items();</span>
+
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        Long userTaskKey = openTasks.isEmpty() ? null : openTasks.getFirst().getUserTaskKey();</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        Boolean antifraudeOk = vars.containsKey(&quot;antifraudeOk&quot;)</span>
+<span class="fc" id="L50">                ? Boolean.parseBoolean(vars.get(&quot;antifraudeOk&quot;))</span>
+<span class="fc" id="L51">                : null;</span>
+
+<span class="fc" id="L53">        return new PropostaStatusResponse(</span>
+<span class="fc" id="L54">                propostaId,</span>
+<span class="fc" id="L55">                processInstanceKey,</span>
+<span class="fc" id="L56">                instance.getState().name(),</span>
+<span class="fc" id="L57">                vars.get(&quot;numeroConta&quot;),</span>
+<span class="fc" id="L58">                vars.get(&quot;statusFinal&quot;),</span>
+<span class="fc" id="L59">                antifraudeOk,</span>
+<span class="fc" id="L60">                userTaskKey</span>
+        );
+    }
+
+    public List&lt;TarefaManualResponse&gt; listarTarefasManuais() {
+<span class="fc" id="L65">        List&lt;UserTask&gt; tasks = camundaClient.newUserTaskSearchRequest()</span>
+<span class="fc" id="L66">                .filter(f -&gt; f.bpmnProcessId(&quot;abertura-conta-bancaria&quot;).state(UserTaskState.CREATED))</span>
+<span class="fc" id="L67">                .send()</span>
+<span class="fc" id="L68">                .join()</span>
+<span class="fc" id="L69">                .items();</span>
+
+<span class="fc" id="L71">        return tasks.stream()</span>
+<span class="fc" id="L72">                .map(task -&gt; {</span>
+<span class="fc" id="L73">                    Map&lt;String, String&gt; vars = buscarVariaveisDaInstancia(task.getProcessInstanceKey());</span>
+<span class="fc" id="L74">                    return new TarefaManualResponse(</span>
+<span class="fc" id="L75">                            task.getUserTaskKey(),</span>
+<span class="fc" id="L76">                            task.getProcessInstanceKey(),</span>
+<span class="fc" id="L77">                            vars.get(&quot;propostaId&quot;),</span>
+<span class="fc" id="L78">                            vars.get(&quot;nomeCliente&quot;),</span>
+<span class="fc" id="L79">                            vars.get(&quot;cpf&quot;),</span>
+<span class="fc" id="L80">                            vars.get(&quot;rendaMensal&quot;)</span>
+                    );
+                })
+<span class="fc" id="L83">                .toList();</span>
+    }
+
+    public void aprovarTarefaManual(long userTaskKey) {
+<span class="fc" id="L87">        camundaClient.newCompleteUserTaskCommand(userTaskKey)</span>
+<span class="fc" id="L88">                .variables(Map.of(&quot;aprovadoManual&quot;, true))</span>
+<span class="fc" id="L89">                .send()</span>
+<span class="fc" id="L90">                .join();</span>
+<span class="fc" id="L91">    }</span>
+
+    private Map&lt;String, String&gt; buscarVariaveisDaInstancia(Long processInstanceKey) {
+<span class="fc" id="L94">        List&lt;Variable&gt; variables = camundaClient.newVariableSearchRequest()</span>
+<span class="fc" id="L95">                .filter(f -&gt; f.processInstanceKey(processInstanceKey))</span>
+<span class="fc" id="L96">                .send()</span>
+<span class="fc" id="L97">                .join()</span>
+<span class="fc" id="L98">                .items();</span>
+
+<span class="fc" id="L100">        Map&lt;String, String&gt; result = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">        for (Variable variable : variables) {</span>
+<span class="fc" id="L102">            result.put(variable.getName(), unquote(variable.getValue()));</span>
+        }
+<span class="fc" id="L104">        return result;</span>
+    }
+
+    private String unquote(String raw) {
+<span class="fc bfc" id="L108" title="All 8 branches covered.">        if (raw != null &amp;&amp; raw.length() &gt;= 2 &amp;&amp; raw.startsWith(&quot;\&quot;&quot;) &amp;&amp; raw.endsWith(&quot;\&quot;&quot;)) {</span>
+<span class="fc" id="L109">            return raw.substring(1, raw.length() - 1);</span>
+        }
+<span class="fc" id="L111">        return raw;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -1,0 +1,65 @@
+<div
+  class="card-stage"
+  (pointermove)="onPointerMove($event)"
+  (pointerleave)="onPointerLeave()"
+>
+  <article
+    class="itau-card-3d"
+    [class.is-fraud]="fluxoPrevisto() === 'FRAUDE_DETECTADA'"
+    [class.is-manual]="fluxoPrevisto() === 'MESA_MANUAL'"
+    [style.transform]="cardTransform()"
+    [style.--glare-x]="glareX() + '%'"
+    [style.--glare-y]="glareY() + '%'"
+  >
+    <div class="card-glare" aria-hidden="true"></div>
+    <div class="card-grid-bg" aria-hidden="true"></div>
+
+    <header class="card-top">
+      <div class="brand-mark">
+        <span class="itau-square" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="32" height="32" fill="none">
+            <rect width="36" height="36" rx="8" fill="#EC7000" />
+            <rect x="9" y="13" width="4" height="14" rx="1.5" fill="#003399" />
+            <circle cx="11" cy="9" r="2.2" fill="#FFD100" />
+            <path d="M18 9h4v4h4v4h-4v6c0 1.2.7 1.8 2 1.8h2v3.6c-.9.3-1.9.4-3 .4-3.3 0-5-1.7-5-5V17h-2.5v-4H18V9z" fill="#003399" />
+          </svg>
+        </span>
+        <div class="brand-text">
+          <span class="segment">{{ segmento() }}</span>
+          <span class="protocol">ID {{ propostaId() || 'NOVO' }}</span>
+        </div>
+      </div>
+
+      <span class="status-pill">{{ statusLabel() }}</span>
+    </header>
+
+    <div class="card-middle">
+      <svg class="emv-chip" viewBox="0 0 48 36" width="44" height="33" fill="none" aria-hidden="true">
+        <rect x="1" y="1" width="46" height="34" rx="6" fill="url(#chipGrad)" stroke="rgba(255,255,255,0.45)" />
+        <path d="M16 1v34M32 1v34M1 12h15M32 12h15M1 24h15M32 24h15" stroke="rgba(0,24,77,0.4)" stroke-width="1.2" />
+        <defs>
+          <linearGradient id="chipGrad" x1="0" y1="0" x2="48" y2="36" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#FFE680" />
+            <stop offset="1" stop-color="#D49B00" />
+          </linearGradient>
+        </defs>
+      </svg>
+
+      <div class="income-readout">
+        <span class="label">Renda Declarada</span>
+        <strong>{{ rendaMensal() | currency: 'BRL' : 'symbol' : '1.2-2' }}</strong>
+      </div>
+    </div>
+
+    <footer class="card-bottom">
+      <div>
+        <span class="label">Proponente</span>
+        <p class="holder">{{ nomeExibido() }}</p>
+      </div>
+      <div class="cpf-block">
+        <span class="label">CPF</span>
+        <p class="cpf">{{ cpfMascarado() }}</p>
+      </div>
+    </footer>
+  </article>
+</div>

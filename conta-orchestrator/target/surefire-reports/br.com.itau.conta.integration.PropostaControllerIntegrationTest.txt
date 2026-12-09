@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: br.com.itau.conta.integration.PropostaControllerIntegrationTest
+-------------------------------------------------------------------------------
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.424 s -- in br.com.itau.conta.integration.PropostaControllerIntegrationTest
