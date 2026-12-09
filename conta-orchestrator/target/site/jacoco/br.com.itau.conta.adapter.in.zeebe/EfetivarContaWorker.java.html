@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EfetivarContaWorker.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">conta-orchestrator</a> &gt; <a href="index.source.html" class="el_package">br.com.itau.conta.adapter.in.zeebe</a> &gt; <span class="el_source">EfetivarContaWorker.java</span></div><h1>EfetivarContaWorker.java</h1><pre class="source lang-java linenums">package br.com.itau.conta.adapter.in.zeebe;
 
+import br.com.itau.conta.adapter.out.observability.PropostaMetrics;
 import br.com.itau.conta.domain.model.PropostaConta;
 import br.com.itau.conta.domain.usecase.EfetivarContaUseCase;
 import io.camunda.client.annotation.JobWorker;
 import io.camunda.client.api.response.ActivatedJob;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -12,24 +15,31 @@ import java.util.Map;
 @Component
 public class EfetivarContaWorker {
 
-    private final EfetivarContaUseCase useCase;
+<span class="fc" id="L18">    private static final Logger log = LoggerFactory.getLogger(EfetivarContaWorker.class);</span>
 
-<span class="fc" id="L17">    public EfetivarContaWorker(EfetivarContaUseCase useCase) {</span>
-<span class="fc" id="L18">        this.useCase = useCase;</span>
-<span class="fc" id="L19">    }</span>
+    private final EfetivarContaUseCase useCase;
+    private final PropostaMetrics metrics;
+
+<span class="fc" id="L23">    public EfetivarContaWorker(EfetivarContaUseCase useCase, PropostaMetrics metrics) {</span>
+<span class="fc" id="L24">        this.useCase = useCase;</span>
+<span class="fc" id="L25">        this.metrics = metrics;</span>
+<span class="fc" id="L26">    }</span>
 
     @JobWorker(type = &quot;efetivar-conta&quot;)
     public Map&lt;String, Object&gt; handle(ActivatedJob job) {
-<span class="fc" id="L23">        Map&lt;String, Object&gt; vars = job.getVariablesAsMap();</span>
-<span class="fc" id="L24">        PropostaConta proposta = new PropostaConta(</span>
-<span class="fc" id="L25">                (String) vars.get(&quot;propostaId&quot;),</span>
-<span class="fc" id="L26">                (String) vars.get(&quot;cpf&quot;),</span>
-<span class="fc" id="L27">                (String) vars.get(&quot;nomeCliente&quot;),</span>
-<span class="fc" id="L28">                new BigDecimal(vars.get(&quot;rendaMensal&quot;).toString())</span>
+<span class="fc" id="L30">        Map&lt;String, Object&gt; vars = job.getVariablesAsMap();</span>
+<span class="fc" id="L31">        PropostaConta proposta = new PropostaConta(</span>
+<span class="fc" id="L32">                (String) vars.get(&quot;propostaId&quot;),</span>
+<span class="fc" id="L33">                (String) vars.get(&quot;cpf&quot;),</span>
+<span class="fc" id="L34">                (String) vars.get(&quot;nomeCliente&quot;),</span>
+<span class="fc" id="L35">                new BigDecimal(vars.get(&quot;rendaMensal&quot;).toString())</span>
         );
 
-<span class="fc" id="L31">        String numeroConta = useCase.efetivar(proposta);</span>
-<span class="fc" id="L32">        return Map.of(&quot;numeroConta&quot;, numeroConta, &quot;statusFinal&quot;, &quot;CONTA_ABERTA&quot;);</span>
+<span class="fc" id="L38">        String numeroConta = useCase.efetivar(proposta);</span>
+<span class="fc" id="L39">        metrics.registrarContaEfetivada();</span>
+<span class="fc" id="L40">        log.info(&quot;Worker efetivar-conta concluido jobKey={} propostaId={} numeroConta={}&quot;,</span>
+<span class="fc" id="L41">                job.getKey(), proposta.propostaId(), numeroConta);</span>
+<span class="fc" id="L42">        return Map.of(&quot;numeroConta&quot;, numeroConta, &quot;statusFinal&quot;, &quot;CONTA_ABERTA&quot;);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

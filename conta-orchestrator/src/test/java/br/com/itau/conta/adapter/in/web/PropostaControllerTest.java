@@ -1,5 +1,6 @@
 package br.com.itau.conta.adapter.in.web;
 
+import br.com.itau.conta.adapter.out.observability.PropostaMetrics;
 import br.com.itau.conta.adapter.out.zeebe.CamundaProcessoAdapter;
 import br.com.itau.conta.adapter.out.zeebe.ZeebePropostaPublisher;
 import br.com.itau.conta.domain.model.PropostaConta;
@@ -28,6 +29,9 @@ class PropostaControllerTest {
 
     @Mock
     private CamundaProcessoAdapter processoAdapter;
+
+    @Mock
+    private PropostaMetrics metrics;
 
     @InjectMocks
     private PropostaController controller;

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CamundaHealthIndicator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">conta-orchestrator</a> &gt; <a href="index.source.html" class="el_package">br.com.itau.conta.adapter.out.observability</a> &gt; <span class="el_source">CamundaHealthIndicator.java</span></div><h1>CamundaHealthIndicator.java</h1><pre class="source lang-java linenums">package br.com.itau.conta.adapter.out.observability;
+
+import io.camunda.client.CamundaClient;
+import io.camunda.client.api.response.Topology;
+import org.springframework.boot.health.contributor.Health;
+import org.springframework.boot.health.contributor.HealthIndicator;
+import org.springframework.stereotype.Component;
+
+@Component
+public class CamundaHealthIndicator implements HealthIndicator {
+
+    private final CamundaClient camundaClient;
+
+<span class="fc" id="L14">    public CamundaHealthIndicator(CamundaClient camundaClient) {</span>
+<span class="fc" id="L15">        this.camundaClient = camundaClient;</span>
+<span class="fc" id="L16">    }</span>
+
+    @Override
+    public Health health() {
+        try {
+<span class="fc" id="L21">            Topology topology = camundaClient.newTopologyRequest().send().join();</span>
+<span class="fc" id="L22">            return Health.up()</span>
+<span class="fc" id="L23">                    .withDetail(&quot;clusterSize&quot;, topology.getClusterSize())</span>
+<span class="fc" id="L24">                    .withDetail(&quot;partitionsCount&quot;, topology.getPartitionsCount())</span>
+<span class="fc" id="L25">                    .withDetail(&quot;brokersCount&quot;, topology.getBrokers().size())</span>
+<span class="fc" id="L26">                    .build();</span>
+<span class="fc" id="L27">        } catch (Exception ex) {</span>
+<span class="fc" id="L28">            return Health.down(ex).build();</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

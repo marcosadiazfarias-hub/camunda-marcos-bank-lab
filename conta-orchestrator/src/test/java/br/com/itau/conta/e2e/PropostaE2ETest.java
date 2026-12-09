@@ -10,10 +10,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
 import java.math.BigDecimal;
 import java.nio.file.Files;
@@ -23,11 +22,11 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.after;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 
 @Tag("e2e")
+@AutoConfigureRestTestClient
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -42,7 +41,7 @@ import static org.mockito.Mockito.verify;
 class PropostaE2ETest {
 
     @Autowired
-    private TestRestTemplate restTemplate;
+        private RestTestClient restTestClient;
 
     @Autowired
     private CamundaClient camundaClient;
@@ -81,10 +80,10 @@ class PropostaE2ETest {
                 new BigDecimal("7500.00")
         );
 
-        ResponseEntity<String> response = restTemplate.postForEntity("/propostas", proposta, String.class);
+        var response = restTestClient.post().uri("/propostas").body(proposta).exchange();
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
-        assertThat(response.getBody()).isEqualTo("Proposta enviada ao Zeebe: " + propostaId);
+        response.expectStatus().isAccepted();
+        response.expectBody(String.class).isEqualTo("Proposta enviada ao Zeebe: " + propostaId);
 
         verify(validarFraudeUseCase, timeout(15_000))
                 .validar(argThat(p -> propostaId.equals(p.propostaId())));
@@ -102,9 +101,9 @@ class PropostaE2ETest {
                 new BigDecimal("9000.00")
         );
 
-        ResponseEntity<String> response = restTemplate.postForEntity("/propostas", proposta, String.class);
+        var response = restTestClient.post().uri("/propostas").body(proposta).exchange();
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
+        response.expectStatus().isAccepted();
 
         verify(validarFraudeUseCase, timeout(15_000))
                 .validar(argThat(p -> propostaId.equals(p.propostaId())));
@@ -122,11 +121,11 @@ class PropostaE2ETest {
                 new BigDecimal("6000.00")
         );
 
-        ResponseEntity<String> first = restTemplate.postForEntity("/propostas", proposta, String.class);
-        ResponseEntity<String> second = restTemplate.postForEntity("/propostas", proposta, String.class);
+        var first = restTestClient.post().uri("/propostas").body(proposta).exchange();
+        var second = restTestClient.post().uri("/propostas").body(proposta).exchange();
 
-        assertThat(first.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
-        assertThat(second.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        first.expectStatus().isAccepted();
+        second.expectStatus().is5xxServerError();
 
         verify(efetivarContaUseCase, timeout(15_000).times(1))
                 .efetivar(argThat(p -> propostaId.equals(p.propostaId())));

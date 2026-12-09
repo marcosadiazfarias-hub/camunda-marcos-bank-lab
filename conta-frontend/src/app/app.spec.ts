@@ -16,11 +16,11 @@ describe('App', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('should render Itau Conta Orchestrator header', async () => {
+  it('should render Banco Marcos Conta Orchestrator header', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.brand-title')?.textContent).toContain('Itau Conta Orchestrator');
+    expect(compiled.querySelector('.brand-title')?.textContent).toContain('Banco Marcos Conta Orchestrator');
     expect(compiled.querySelector('h1')?.textContent).toContain('Simulador de Abertura de Conta Bancaria');
   });
 });

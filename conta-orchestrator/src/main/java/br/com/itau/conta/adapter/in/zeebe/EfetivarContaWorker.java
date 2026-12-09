@@ -1,9 +1,12 @@
 package br.com.itau.conta.adapter.in.zeebe;
 
+import br.com.itau.conta.adapter.out.observability.PropostaMetrics;
 import br.com.itau.conta.domain.model.PropostaConta;
 import br.com.itau.conta.domain.usecase.EfetivarContaUseCase;
 import io.camunda.client.annotation.JobWorker;
 import io.camunda.client.api.response.ActivatedJob;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -12,10 +15,14 @@ import java.util.Map;
 @Component
 public class EfetivarContaWorker {
 
-    private final EfetivarContaUseCase useCase;
+    private static final Logger log = LoggerFactory.getLogger(EfetivarContaWorker.class);
 
-    public EfetivarContaWorker(EfetivarContaUseCase useCase) {
+    private final EfetivarContaUseCase useCase;
+    private final PropostaMetrics metrics;
+
+    public EfetivarContaWorker(EfetivarContaUseCase useCase, PropostaMetrics metrics) {
         this.useCase = useCase;
+        this.metrics = metrics;
     }
 
     @JobWorker(type = "efetivar-conta")
@@ -29,6 +36,9 @@ public class EfetivarContaWorker {
         );
 
         String numeroConta = useCase.efetivar(proposta);
+        metrics.registrarContaEfetivada();
+        log.info("Worker efetivar-conta concluido jobKey={} propostaId={} numeroConta={}",
+                job.getKey(), proposta.propostaId(), numeroConta);
         return Map.of("numeroConta", numeroConta, "statusFinal", "CONTA_ABERTA");
     }
 }

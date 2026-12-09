@@ -35,7 +35,7 @@ export class Card3dComponent {
     if (this.fluxoPrevisto() === 'FRAUDE_DETECTADA') {
       return 'Bloqueio Preventivo';
     }
-    return this.rendaMensal() >= 5000 ? 'Itau Personnalite' : 'Itau Uniclass';
+    return this.rendaMensal() >= 5000 ? 'Banco Marcos Personnalite' : 'Banco Marcos Uniclass';
   });
 
   protected readonly statusLabel = computed(() => {

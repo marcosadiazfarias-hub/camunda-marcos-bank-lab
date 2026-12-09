@@ -1,6 +1,6 @@
 # 🏦 Conta Orchestrator — Orquestração Bancária com Camunda 8.8, Spring Boot & Angular 3D
 
-Orquestrador de abertura de contas bancárias desenvolvido em **Java 25 + Spring Boot 3.5.16 + Camunda 8.8** com frontend **Angular 22** na identidade visual do Banco Itaú, seguindo os princípios de **Arquitetura Hexagonal (Ports & Adapters)**, **Idempotência de Mensagens** e **100% de cobertura de testes automatizados (Unitários, Integração, Segurança, Estabilidade e E2E)**.
+Orquestrador de abertura de contas bancárias desenvolvido em **Java 25 + Spring Boot 4.2.0 + Camunda 8.8** com frontend **Angular 22** na identidade visual do Banco Itaú, seguindo os princípios de **Arquitetura Hexagonal (Ports & Adapters)**, **Idempotência de Mensagens** e **100% de cobertura de testes automatizados (Unitários, Integração, Segurança, Estabilidade e E2E)**.
 
 Todo o ciclo do processo BPMN — envio da proposta, acompanhamento ao vivo da instância, aprovação de tarefas humanas da mesa de análise e efetivação da conta — pode ser executado diretamente pelo frontend.
 
@@ -39,9 +39,9 @@ O processo `abertura-conta-bancaria` modela o ciclo de vida completo de uma prop
 
 | Camada | Tecnologia | Versão |
 | --- | --- | --- |
-| **Backend** | Java + Spring Boot | 25 / 3.5.16 |
+| **Backend** | Java + Spring Boot | 25 / 4.2.0 |
 | **Frontend** | Angular (Standalone, Signals, Reactive Forms) | 22.3.0 |
-| **Motor BPMN / Orquestração** | Camunda 8 (`camunda-spring-boot-starter`) | 8.8.0 |
+| **Motor BPMN / Orquestração** | Camunda 8 (`camunda-spring-boot-4-starter`) | 8.8.48 |
 | **Armazenamento Secundário** | Elasticsearch | 8.17.4 |
 | **Testes & Cobertura (Back)** | JUnit 5, Mockito, Spring Boot Test, JaCoCo | 0.8.14 |
 | **Testes (Front)** | Vitest + jsdom | 5.x |

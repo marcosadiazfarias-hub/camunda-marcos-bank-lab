@@ -11,7 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -32,6 +32,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = "camunda.client.enabled=false")
@@ -82,6 +83,7 @@ class PropostaControllerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(payload))
                 .andExpect(status().isAccepted())
+                .andExpect(header().exists("X-Correlation-Id"))
                 .andExpect(content().string("Proposta enviada ao Zeebe: prop-int-001"));
 
         @SuppressWarnings("unchecked")
@@ -139,5 +141,12 @@ class PropostaControllerIntegrationTest {
                         .content(payload)))
                 .isInstanceOf(ServletException.class)
                 .hasRootCauseMessage("Zeebe unreachable");
+    }
+
+    @Test
+    void shouldExposeActuatorMetricsEndpoint() throws Exception {
+        mockMvc.perform(get("/actuator/metrics"))
+                .andExpect(status().isOk())
+                .andExpect(header().exists("X-Correlation-Id"));
     }
 }

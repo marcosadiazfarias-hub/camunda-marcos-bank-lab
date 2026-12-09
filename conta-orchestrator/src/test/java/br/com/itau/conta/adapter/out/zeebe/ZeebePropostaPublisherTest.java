@@ -1,5 +1,6 @@
 package br.com.itau.conta.adapter.out.zeebe;
 
+import br.com.itau.conta.adapter.out.observability.PropostaMetrics;
 import br.com.itau.conta.domain.model.PropostaConta;
 import io.camunda.client.CamundaClient;
 import io.camunda.client.api.CamundaFuture;
@@ -37,12 +38,14 @@ class ZeebePropostaPublisherTest {
     private CamundaFuture<PublishMessageResponse> future;
     @Mock
     private PublishMessageResponse response;
+    @Mock
+    private PropostaMetrics metrics;
 
     private ZeebePropostaPublisher publisher;
 
     @BeforeEach
     void setUp() {
-        publisher = new ZeebePropostaPublisher(camundaClient);
+        publisher = new ZeebePropostaPublisher(camundaClient, metrics);
     }
 
     @Test

@@ -51,13 +51,13 @@ public class CamundaProcessoAdapter {
 <span class="fc" id="L51">                : null;</span>
 
 <span class="fc" id="L53">        return new PropostaStatusResponse(</span>
-<span class="fc" id="L54">                propostaId,</span>
-<span class="fc" id="L55">                processInstanceKey,</span>
+                propostaId,
+                processInstanceKey,
 <span class="fc" id="L56">                instance.getState().name(),</span>
 <span class="fc" id="L57">                vars.get(&quot;numeroConta&quot;),</span>
 <span class="fc" id="L58">                vars.get(&quot;statusFinal&quot;),</span>
-<span class="fc" id="L59">                antifraudeOk,</span>
-<span class="fc" id="L60">                userTaskKey</span>
+                antifraudeOk,
+                userTaskKey
         );
     }
 
@@ -100,7 +100,7 @@ public class CamundaProcessoAdapter {
 <span class="fc" id="L100">        Map&lt;String, String&gt; result = new HashMap&lt;&gt;();</span>
 <span class="fc bfc" id="L101" title="All 2 branches covered.">        for (Variable variable : variables) {</span>
 <span class="fc" id="L102">            result.put(variable.getName(), unquote(variable.getValue()));</span>
-        }
+<span class="fc" id="L103">        }</span>
 <span class="fc" id="L104">        return result;</span>
     }
 
