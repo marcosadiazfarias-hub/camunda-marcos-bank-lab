@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GlobalExceptionHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">conta-orchestrator</a> &gt; <a href="index.source.html" class="el_package">br.com.itau.conta.adapter.in.web</a> &gt; <span class="el_source">GlobalExceptionHandler.java</span></div><h1>GlobalExceptionHandler.java</h1><pre class="source lang-java linenums">package br.com.itau.conta.adapter.in.web;
+
+import io.camunda.client.api.command.ProblemException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.util.List;
+import java.util.Map;
+
+@RestControllerAdvice
+<span class="fc" id="L17">public class GlobalExceptionHandler {</span>
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity&lt;Map&lt;String, Object&gt;&gt; handleValidation(MethodArgumentNotValidException ex) {
+<span class="fc" id="L21">        List&lt;String&gt; erros = ex.getBindingResult().getFieldErrors().stream()</span>
+<span class="fc" id="L22">                .map(err -&gt; err.getField() + &quot;: &quot; + err.getDefaultMessage())</span>
+<span class="fc" id="L23">                .toList();</span>
+<span class="fc" id="L24">        return ResponseEntity.badRequest().body(Map.of(</span>
+                &quot;erro&quot;, &quot;Dados de entrada invalidos&quot;,
+                &quot;detalhes&quot;, erros
+        ));
+    }
+
+    @ExceptionHandler({IllegalArgumentException.class, HttpMessageNotReadableException.class})
+    public ResponseEntity&lt;Map&lt;String, String&gt;&gt; handleBadRequest() {
+<span class="fc" id="L32">        return ResponseEntity.badRequest().body(Map.of(&quot;erro&quot;, &quot;Requisicao invalida&quot;));</span>
+    }
+
+    @ExceptionHandler(ProblemException.class)
+    public ResponseEntity&lt;Map&lt;String, String&gt;&gt; handleCamundaProblem(ProblemException ex) {
+<span class="fc bfc" id="L37" title="All 4 branches covered.">        if (ex.details() != null &amp;&amp; Integer.valueOf(409).equals(ex.details().getStatus())) {</span>
+<span class="fc" id="L38">            return ResponseEntity.status(HttpStatus.CONFLICT)</span>
+<span class="fc" id="L39">                    .body(Map.of(&quot;erro&quot;, &quot;Proposta duplicada (idempotencia)&quot;));</span>
+        }
+<span class="fc" id="L41">        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)</span>
+<span class="fc" id="L42">                .body(Map.of(&quot;erro&quot;, &quot;Falha de comunicacao com o orquestrador&quot;));</span>
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity&lt;Map&lt;String, String&gt;&gt; handleMethodNotAllowed() {
+<span class="fc" id="L47">        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)</span>
+<span class="fc" id="L48">                .body(Map.of(&quot;erro&quot;, &quot;Metodo HTTP nao permitido&quot;));</span>
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity&lt;Map&lt;String, String&gt;&gt; handleUnsupportedMediaType() {
+<span class="fc" id="L53">        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)</span>
+<span class="fc" id="L54">                .body(Map.of(&quot;erro&quot;, &quot;Content-Type nao suportado&quot;));</span>
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity&lt;Map&lt;String, String&gt;&gt; handleGeneric() {
+<span class="fc" id="L59">        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)</span>
+<span class="fc" id="L60">                .body(Map.of(&quot;erro&quot;, &quot;Erro interno ao processar solicitacao&quot;));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

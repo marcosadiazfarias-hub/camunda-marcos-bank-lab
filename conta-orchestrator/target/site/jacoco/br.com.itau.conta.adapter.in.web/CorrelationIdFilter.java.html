@@ -10,30 +10,37 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 @Component
-<span class="fc" id="L15">public class CorrelationIdFilter extends OncePerRequestFilter {</span>
+<span class="fc" id="L16">public class CorrelationIdFilter extends OncePerRequestFilter {</span>
 
     public static final String HEADER = &quot;X-Correlation-Id&quot;;
     public static final String MDC_KEY = &quot;correlationId&quot;;
+<span class="fc" id="L20">    private static final Pattern SAFE_CORRELATION_ID = Pattern.compile(&quot;^[A-Za-z0-9_-]{1,64}$&quot;);</span>
 
     @Override
     protected void doFilterInternal(
             HttpServletRequest request,
             HttpServletResponse response,
             FilterChain filterChain) throws ServletException, IOException {
-<span class="fc" id="L25">        String incoming = request.getHeader(HEADER);</span>
-<span class="fc bfc" id="L26" title="All 4 branches covered.">        String correlationId = (incoming != null &amp;&amp; !incoming.isBlank())</span>
-<span class="fc" id="L27">                ? incoming.trim()</span>
-<span class="fc" id="L28">                : UUID.randomUUID().toString();</span>
+<span class="fc" id="L27">        String incoming = request.getHeader(HEADER);</span>
+<span class="fc bfc" id="L28" title="All 2 branches covered.">        String trimmed = incoming != null ? incoming.trim() : &quot;&quot;;</span>
+<span class="fc bfc" id="L29" title="All 2 branches covered.">        String correlationId = SAFE_CORRELATION_ID.matcher(trimmed).matches()</span>
+<span class="fc" id="L30">                ? trimmed</span>
+<span class="fc" id="L31">                : UUID.randomUUID().toString();</span>
 
-<span class="fc" id="L30">        MDC.put(MDC_KEY, correlationId);</span>
-<span class="fc" id="L31">        response.setHeader(HEADER, correlationId);</span>
+<span class="fc" id="L33">        MDC.put(MDC_KEY, correlationId);</span>
+<span class="fc" id="L34">        response.setHeader(HEADER, correlationId);</span>
+<span class="fc" id="L35">        response.setHeader(&quot;X-Content-Type-Options&quot;, &quot;nosniff&quot;);</span>
+<span class="fc" id="L36">        response.setHeader(&quot;X-Frame-Options&quot;, &quot;DENY&quot;);</span>
+<span class="fc" id="L37">        response.setHeader(&quot;Referrer-Policy&quot;, &quot;no-referrer&quot;);</span>
+<span class="fc" id="L38">        response.setHeader(&quot;Cache-Control&quot;, &quot;no-store&quot;);</span>
         try {
-<span class="fc" id="L33">            filterChain.doFilter(request, response);</span>
+<span class="fc" id="L40">            filterChain.doFilter(request, response);</span>
         } finally {
-<span class="fc" id="L35">            MDC.remove(MDC_KEY);</span>
+<span class="fc" id="L42">            MDC.remove(MDC_KEY);</span>
         }
-<span class="fc" id="L37">    }</span>
+<span class="fc" id="L44">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

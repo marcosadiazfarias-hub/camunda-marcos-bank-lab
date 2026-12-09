@@ -6,7 +6,6 @@ import io.camunda.client.api.command.PublishMessageCommandStep1;
 import io.camunda.client.api.command.PublishMessageCommandStep1.PublishMessageCommandStep2;
 import io.camunda.client.api.command.PublishMessageCommandStep1.PublishMessageCommandStep3;
 import io.camunda.client.api.response.PublishMessageResponse;
-import jakarta.servlet.ServletException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,7 +28,6 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -147,11 +145,10 @@ class PropostaStabilityTest {
                 }
                 """;
 
-        assertThatThrownBy(() -> mockMvc.perform(post("/propostas")
+        mockMvc.perform(post("/propostas")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(payload)))
-                .isInstanceOf(ServletException.class)
-                .hasRootCauseMessage("Transient timeout");
+                        .content(payload))
+                .andExpect(status().isInternalServerError());
 
         mockMvc.perform(post("/propostas")
                         .contentType(MediaType.APPLICATION_JSON)

@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: br.com.itau.conta.adapter.in.web.PropostaControllerTest
 -------------------------------------------------------------------------------
-Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.510 s -- in br.com.itau.conta.adapter.in.web.PropostaControllerTest
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.264 s -- in br.com.itau.conta.adapter.in.web.PropostaControllerTest

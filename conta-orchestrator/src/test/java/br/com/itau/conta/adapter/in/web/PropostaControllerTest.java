@@ -107,8 +107,19 @@ class PropostaControllerTest {
                 "prop-1", "PROPOSTA_RECEBIDA", "Detalhe", "corr-1", OffsetDateTime.now());
         when(auditoriaAdapter.listarHistorico()).thenReturn(List.of(hist));
         when(auditoriaAdapter.listarAuditoria("prop-1")).thenReturn(List.of(ev));
+        when(auditoriaAdapter.listarAuditoria(null)).thenReturn(List.of(ev));
+        when(auditoriaAdapter.listarAuditoria("   ")).thenReturn(List.of(ev));
 
         assertThat(controller.listarHistorico().getBody()).containsExactly(hist);
         assertThat(controller.listarAuditoria("prop-1").getBody()).containsExactly(ev);
+        assertThat(controller.listarAuditoria(null).getBody()).containsExactly(ev);
+        assertThat(controller.listarAuditoria("   ").getBody()).containsExactly(ev);
+
+        assertThatThrownBy(() -> controller.consultarStatus(null))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> controller.consultarStatus("bad id!"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> controller.aprovarTarefa(0L, null))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

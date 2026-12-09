@@ -127,7 +127,7 @@ class PropostaE2ETest {
         var second = restTestClient.post().uri("/propostas").body(proposta).exchange();
 
         first.expectStatus().isAccepted();
-        second.expectStatus().is5xxServerError();
+        second.expectStatus().isEqualTo(org.springframework.http.HttpStatus.CONFLICT);
 
         verify(efetivarContaUseCase, timeout(15_000).times(1))
                 .efetivar(argThat(p -> propostaId.equals(p.propostaId())));

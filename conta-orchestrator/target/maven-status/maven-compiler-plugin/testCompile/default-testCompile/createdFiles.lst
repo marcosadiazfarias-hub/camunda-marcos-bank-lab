@@ -6,6 +6,7 @@ br\com\itau\conta\adapter\in\web\PropostaControllerTest.class
 br\com\itau\conta\security\PropostaSecurityTest.class
 br\com\itau\conta\stability\PropostaStabilityTest.class
 br\com\itau\conta\ContaOrchestratorApplicationTest.class
+br\com\itau\conta\adapter\in\web\GlobalExceptionHandlerTest.class
 br\com\itau\conta\adapter\out\zeebe\ZeebePropostaPublisherTest.class
 br\com\itau\conta\adapter\in\web\CorrelationIdFilterTest.class
 br\com\itau\conta\adapter\in\zeebe\WorkersConstantsTest.class

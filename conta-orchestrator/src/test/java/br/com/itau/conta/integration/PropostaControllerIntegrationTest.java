@@ -6,7 +6,6 @@ import io.camunda.client.api.command.PublishMessageCommandStep1;
 import io.camunda.client.api.command.PublishMessageCommandStep1.PublishMessageCommandStep2;
 import io.camunda.client.api.command.PublishMessageCommandStep1.PublishMessageCommandStep3;
 import io.camunda.client.api.response.PublishMessageResponse;
-import jakarta.servlet.ServletException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -23,7 +22,6 @@ import java.util.Map;
 import java.util.concurrent.CompletionException;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -124,7 +122,7 @@ class PropostaControllerIntegrationTest {
     }
 
     @Test
-    void shouldPropagateExceptionWhenCamundaBrokerFails() {
+    void shouldReturnServerErrorWithoutStackTraceWhenCamundaBrokerFails() throws Exception {
         when(future.join()).thenThrow(new CompletionException(new RuntimeException("Zeebe unreachable")));
 
         String payload = """
@@ -136,11 +134,11 @@ class PropostaControllerIntegrationTest {
                 }
                 """;
 
-        assertThatThrownBy(() -> mockMvc.perform(post("/propostas")
+        mockMvc.perform(post("/propostas")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(payload)))
-                .isInstanceOf(ServletException.class)
-                .hasRootCauseMessage("Zeebe unreachable");
+                        .content(payload))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Zeebe unreachable"))));
     }
 
     @Test

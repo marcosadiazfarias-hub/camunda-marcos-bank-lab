@@ -1,8 +1,9 @@
 GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
-conta-orchestrator,br.com.itau.conta.adapter.in.web,CorrelationIdFilter,0,32,0,4,0,10,0,4,0,2
+conta-orchestrator,br.com.itau.conta.adapter.in.web,CorrelationIdFilter,0,58,0,4,0,16,0,5,0,3
 conta-orchestrator,br.com.itau.conta.adapter.in.web,PropostaStatusResponse,0,24,0,0,0,1,0,1,0,1
+conta-orchestrator,br.com.itau.conta.adapter.in.web,GlobalExceptionHandler,0,76,0,4,0,17,0,10,0,8
 conta-orchestrator,br.com.itau.conta.adapter.in.web,TarefaManualResponse,0,21,0,0,0,1,0,1,0,1
-conta-orchestrator,br.com.itau.conta.adapter.in.web,PropostaController,0,124,0,0,0,29,0,9,0,9
+conta-orchestrator,br.com.itau.conta.adapter.in.web,PropostaController,0,178,0,10,0,45,0,17,0,12
 conta-orchestrator,br.com.itau.conta.domain.exception,FraudeDetectadaException,0,4,0,0,0,2,0,1,0,1
 conta-orchestrator,br.com.itau.conta.domain.model,PropostaConta,0,15,0,0,0,1,0,1,0,1
 conta-orchestrator,br.com.itau.conta.adapter.out.zeebe,ZeebePropostaPublisher,0,49,0,0,0,19,0,2,0,2

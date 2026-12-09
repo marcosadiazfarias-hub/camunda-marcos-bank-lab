@@ -42,5 +42,12 @@ class CorrelationIdFilterTest {
         MockHttpServletResponse blankHeaderRes = new MockHttpServletResponse();
         filter.doFilterInternal(blankHeaderReq, blankHeaderRes, (req, res) -> {});
         assertThat(blankHeaderRes.getHeader(CorrelationIdFilter.HEADER)).isNotBlank();
+
+        MockHttpServletRequest maliciousHeaderReq = new MockHttpServletRequest();
+        maliciousHeaderReq.addHeader(CorrelationIdFilter.HEADER, "bad\r\nheader");
+        MockHttpServletResponse maliciousHeaderRes = new MockHttpServletResponse();
+        filter.doFilterInternal(maliciousHeaderReq, maliciousHeaderRes, (req, res) -> {});
+        assertThat(maliciousHeaderRes.getHeader(CorrelationIdFilter.HEADER)).doesNotContain("bad", "\r", "\n");
+        assertThat(maliciousHeaderRes.getHeader("X-Content-Type-Options")).isEqualTo("nosniff");
     }
 }
