@@ -34,6 +34,28 @@ services:
     networks:
       - camunda-net
 
+  postgres:
+    image: postgres:17-alpine
+    container_name: postgres
+    environment:
+      - POSTGRES_DB=conta_db
+      - POSTGRES_USER=conta_user
+      - POSTGRES_PASSWORD=conta_pass
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U conta_user -d conta_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - camunda-net
+
+volumes:
+  postgres_data:
+
 networks:
   camunda-net:
     driver: bridge

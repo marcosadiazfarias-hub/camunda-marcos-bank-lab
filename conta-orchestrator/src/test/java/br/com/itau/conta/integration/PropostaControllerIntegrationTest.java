@@ -149,4 +149,29 @@ class PropostaControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(header().exists("X-Correlation-Id"));
     }
+
+    @Test
+    void shouldPersistAndReturnHistoricoAndAuditoriaEndpoints() throws Exception {
+        String payload = """
+                {
+                  "propostaId": "prop-audit-int",
+                  "cpf": "12345678901",
+                  "nomeCliente": "Auditoria Teste",
+                  "rendaMensal": 7000.00
+                }
+                """;
+
+        mockMvc.perform(post("/propostas")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isAccepted());
+
+        mockMvc.perform(get("/propostas/historico"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("prop-audit-int")));
+
+        mockMvc.perform(get("/propostas/auditoria").param("propostaId", "prop-audit-int"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("PROPOSTA_RECEBIDA")));
+    }
 }

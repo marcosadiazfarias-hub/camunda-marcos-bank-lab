@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ValidarFraudeWorker.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">conta-orchestrator</a> &gt; <a href="index.source.html" class="el_package">br.com.itau.conta.adapter.in.zeebe</a> &gt; <span class="el_source">ValidarFraudeWorker.java</span></div><h1>ValidarFraudeWorker.java</h1><pre class="source lang-java linenums">package br.com.itau.conta.adapter.in.zeebe;
 
 import br.com.itau.conta.adapter.out.observability.PropostaMetrics;
+import br.com.itau.conta.adapter.out.persistence.AuditoriaPersistenceAdapter;
 import br.com.itau.conta.domain.exception.FraudeDetectadaException;
 import br.com.itau.conta.domain.model.PropostaConta;
 import br.com.itau.conta.domain.usecase.ValidarFraudeUseCase;
@@ -17,42 +18,49 @@ import java.util.Map;
 @Component
 public class ValidarFraudeWorker {
 
-<span class="fc" id="L20">    private static final Logger log = LoggerFactory.getLogger(ValidarFraudeWorker.class);</span>
+<span class="fc" id="L21">    private static final Logger log = LoggerFactory.getLogger(ValidarFraudeWorker.class);</span>
 
     private final ValidarFraudeUseCase useCase;
     private final PropostaMetrics metrics;
+    private final AuditoriaPersistenceAdapter auditoriaAdapter;
 
-<span class="fc" id="L25">    public ValidarFraudeWorker(ValidarFraudeUseCase useCase, PropostaMetrics metrics) {</span>
-<span class="fc" id="L26">        this.useCase = useCase;</span>
-<span class="fc" id="L27">        this.metrics = metrics;</span>
-<span class="fc" id="L28">    }</span>
+    public ValidarFraudeWorker(
+            ValidarFraudeUseCase useCase,
+            PropostaMetrics metrics,
+<span class="fc" id="L30">            AuditoriaPersistenceAdapter auditoriaAdapter) {</span>
+<span class="fc" id="L31">        this.useCase = useCase;</span>
+<span class="fc" id="L32">        this.metrics = metrics;</span>
+<span class="fc" id="L33">        this.auditoriaAdapter = auditoriaAdapter;</span>
+<span class="fc" id="L34">    }</span>
 
     @JobWorker(type = &quot;validar-fraude&quot;, autoComplete = false)
     public void handle(JobClient client, ActivatedJob job) {
-<span class="fc" id="L32">        Map&lt;String, Object&gt; vars = job.getVariablesAsMap();</span>
-<span class="fc" id="L33">        PropostaConta proposta = new PropostaConta(</span>
-<span class="fc" id="L34">                (String) vars.get(&quot;propostaId&quot;),</span>
-<span class="fc" id="L35">                (String) vars.get(&quot;cpf&quot;),</span>
-<span class="fc" id="L36">                (String) vars.get(&quot;nomeCliente&quot;),</span>
-<span class="fc" id="L37">                new BigDecimal(vars.get(&quot;rendaMensal&quot;).toString())</span>
+<span class="fc" id="L38">        Map&lt;String, Object&gt; vars = job.getVariablesAsMap();</span>
+<span class="fc" id="L39">        PropostaConta proposta = new PropostaConta(</span>
+<span class="fc" id="L40">                (String) vars.get(&quot;propostaId&quot;),</span>
+<span class="fc" id="L41">                (String) vars.get(&quot;cpf&quot;),</span>
+<span class="fc" id="L42">                (String) vars.get(&quot;nomeCliente&quot;),</span>
+<span class="fc" id="L43">                new BigDecimal(vars.get(&quot;rendaMensal&quot;).toString())</span>
         );
 
         try {
-<span class="fc" id="L41">            useCase.validar(proposta);</span>
-<span class="fc" id="L42">            log.info(&quot;Antifraude aprovado jobKey={} propostaId={}&quot;, job.getKey(), proposta.propostaId());</span>
-<span class="fc" id="L43">            client.newCompleteCommand(job.getKey())</span>
-<span class="fc" id="L44">                    .variables(Map.of(&quot;antifraudeOk&quot;, true))</span>
-<span class="fc" id="L45">                    .send()</span>
-<span class="fc" id="L46">                    .join();</span>
-<span class="fc" id="L47">        } catch (FraudeDetectadaException ex) {</span>
-<span class="fc" id="L48">            metrics.registrarFraudeDetectada();</span>
-<span class="fc" id="L49">            log.warn(&quot;Fraude detectada jobKey={} propostaId={}&quot;, job.getKey(), proposta.propostaId());</span>
-<span class="fc" id="L50">            client.newThrowErrorCommand(job.getKey())</span>
-<span class="fc" id="L51">                    .errorCode(&quot;FRAUDE_DETECTADA&quot;)</span>
-<span class="fc" id="L52">                    .errorMessage(ex.getMessage())</span>
-<span class="fc" id="L53">                    .send()</span>
-<span class="fc" id="L54">                    .join();</span>
-<span class="fc" id="L55">        }</span>
-<span class="fc" id="L56">    }</span>
+<span class="fc" id="L47">            useCase.validar(proposta);</span>
+<span class="fc" id="L48">            auditoriaAdapter.registrarAntifraudeAprovado(proposta.propostaId(), proposta.rendaMensal());</span>
+<span class="fc" id="L49">            log.info(&quot;Antifraude aprovado jobKey={} propostaId={}&quot;, job.getKey(), proposta.propostaId());</span>
+<span class="fc" id="L50">            client.newCompleteCommand(job.getKey())</span>
+<span class="fc" id="L51">                    .variables(Map.of(&quot;antifraudeOk&quot;, true))</span>
+<span class="fc" id="L52">                    .send()</span>
+<span class="fc" id="L53">                    .join();</span>
+<span class="fc" id="L54">        } catch (FraudeDetectadaException ex) {</span>
+<span class="fc" id="L55">            metrics.registrarFraudeDetectada();</span>
+<span class="fc" id="L56">            auditoriaAdapter.registrarFraudeDetectada(proposta.propostaId(), ex.getMessage());</span>
+<span class="fc" id="L57">            log.warn(&quot;Fraude detectada jobKey={} propostaId={}&quot;, job.getKey(), proposta.propostaId());</span>
+<span class="fc" id="L58">            client.newThrowErrorCommand(job.getKey())</span>
+<span class="fc" id="L59">                    .errorCode(&quot;FRAUDE_DETECTADA&quot;)</span>
+<span class="fc" id="L60">                    .errorMessage(ex.getMessage())</span>
+<span class="fc" id="L61">                    .send()</span>
+<span class="fc" id="L62">                    .join();</span>
+<span class="fc" id="L63">        }</span>
+<span class="fc" id="L64">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

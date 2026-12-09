@@ -2,8 +2,10 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of } from 'rxjs';
 import {
+  AuditoriaEvento,
   FluxoPrevisto,
   PropostaConta,
+  PropostaHistoricoPersistido,
   PropostaStatusResponse,
   TarefaManualResponse
 } from '../models/proposta.model';
@@ -67,13 +69,40 @@ export class PropostaService {
       .pipe(catchError(() => of([])));
   }
 
-  aprovarTarefa(userTaskKey: number): Observable<boolean> {
+  aprovarTarefa(userTaskKey: number, propostaId?: string): Observable<boolean> {
+    const query = propostaId ? `?propostaId=${encodeURIComponent(propostaId)}` : '';
     return this.http
-      .post(`${this.endpoint}/tarefas/${userTaskKey}/aprovar`, {}, { responseType: 'text' })
+      .post(`${this.endpoint}/tarefas/${userTaskKey}/aprovar${query}`, {}, { responseType: 'text' })
       .pipe(
         map(() => true),
         catchError(() => of(false))
       );
+  }
+
+  negarTarefa(userTaskKey: number, propostaId?: string): Observable<boolean> {
+    const query = propostaId ? `?propostaId=${encodeURIComponent(propostaId)}` : '';
+    return this.http
+      .post(`${this.endpoint}/tarefas/${userTaskKey}/negar${query}`, {}, { responseType: 'text' })
+      .pipe(
+        map(() => true),
+        catchError(() => of(false))
+      );
+  }
+
+  listarHistoricoPersistido(): Observable<PropostaHistoricoPersistido[]> {
+    return this.http
+      .get<PropostaHistoricoPersistido[]>(`${this.endpoint}/historico`)
+      .pipe(catchError(() => of([])));
+  }
+
+  listarAuditoria(propostaId?: string): Observable<AuditoriaEvento[]> {
+    const query =
+      propostaId && propostaId.trim()
+        ? `?propostaId=${encodeURIComponent(propostaId.trim())}`
+        : '';
+    return this.http
+      .get<AuditoriaEvento[]>(`${this.endpoint}/auditoria${query}`)
+      .pipe(catchError(() => of([])));
   }
 
   preverFluxoBpmn(cpf: string, rendaMensal: number): FluxoPrevisto {

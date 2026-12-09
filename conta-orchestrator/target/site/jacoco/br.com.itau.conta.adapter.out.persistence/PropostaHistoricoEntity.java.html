@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PropostaHistoricoEntity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">conta-orchestrator</a> &gt; <a href="index.source.html" class="el_package">br.com.itau.conta.adapter.out.persistence</a> &gt; <span class="el_source">PropostaHistoricoEntity.java</span></div><h1>PropostaHistoricoEntity.java</h1><pre class="source lang-java linenums">package br.com.itau.conta.adapter.out.persistence;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+
+@Entity
+@Table(name = &quot;propostas_historico&quot;)
+public class PropostaHistoricoEntity {
+
+    @Id
+    @Column(name = &quot;proposta_id&quot;, nullable = false, length = 120)
+    private String propostaId;
+
+    @Column(name = &quot;cpf_mascarado&quot;, nullable = false, length = 20)
+    private String cpfMascarado;
+
+    @Column(name = &quot;nome_cliente&quot;, nullable = false, length = 180)
+    private String nomeCliente;
+
+    @Column(name = &quot;renda_mensal&quot;, nullable = false, precision = 15, scale = 2)
+    private BigDecimal rendaMensal;
+
+    @Column(name = &quot;status&quot;, nullable = false, length = 40)
+    private String status;
+
+    @Column(name = &quot;numero_conta&quot;, length = 30)
+    private String numeroConta;
+
+    @Column(name = &quot;criado_em&quot;, nullable = false)
+    private OffsetDateTime criadoEm;
+
+    @Column(name = &quot;atualizado_em&quot;, nullable = false)
+    private OffsetDateTime atualizadoEm;
+
+<span class="fc" id="L40">    protected PropostaHistoricoEntity() {</span>
+<span class="fc" id="L41">    }</span>
+
+    public PropostaHistoricoEntity(
+            String propostaId,
+            String cpfMascarado,
+            String nomeCliente,
+            BigDecimal rendaMensal,
+            String status,
+<span class="fc" id="L49">            OffsetDateTime agora) {</span>
+<span class="fc" id="L50">        this.propostaId = propostaId;</span>
+<span class="fc" id="L51">        this.cpfMascarado = cpfMascarado;</span>
+<span class="fc" id="L52">        this.nomeCliente = nomeCliente;</span>
+<span class="fc" id="L53">        this.rendaMensal = rendaMensal;</span>
+<span class="fc" id="L54">        this.status = status;</span>
+<span class="fc" id="L55">        this.criadoEm = agora;</span>
+<span class="fc" id="L56">        this.atualizadoEm = agora;</span>
+<span class="fc" id="L57">    }</span>
+
+    public void atualizarStatus(String novoStatus, String numeroConta, OffsetDateTime agora) {
+<span class="fc" id="L60">        this.status = novoStatus;</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        if (numeroConta != null) {</span>
+<span class="fc" id="L62">            this.numeroConta = numeroConta;</span>
+        }
+<span class="fc" id="L64">        this.atualizadoEm = agora;</span>
+<span class="fc" id="L65">    }</span>
+
+    public String getPropostaId() {
+<span class="fc" id="L68">        return propostaId;</span>
+    }
+
+    public String getCpfMascarado() {
+<span class="fc" id="L72">        return cpfMascarado;</span>
+    }
+
+    public String getNomeCliente() {
+<span class="fc" id="L76">        return nomeCliente;</span>
+    }
+
+    public BigDecimal getRendaMensal() {
+<span class="fc" id="L80">        return rendaMensal;</span>
+    }
+
+    public String getStatus() {
+<span class="fc" id="L84">        return status;</span>
+    }
+
+    public String getNumeroConta() {
+<span class="fc" id="L88">        return numeroConta;</span>
+    }
+
+    public OffsetDateTime getCriadoEm() {
+<span class="fc" id="L92">        return criadoEm;</span>
+    }
+
+    public OffsetDateTime getAtualizadoEm() {
+<span class="fc" id="L96">        return atualizadoEm;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

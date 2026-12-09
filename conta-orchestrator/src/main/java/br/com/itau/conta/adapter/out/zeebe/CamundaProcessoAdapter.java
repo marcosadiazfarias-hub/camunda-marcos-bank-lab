@@ -90,6 +90,13 @@ public class CamundaProcessoAdapter {
                 .join();
     }
 
+    public void negarTarefaManual(long userTaskKey) {
+        camundaClient.newCompleteUserTaskCommand(userTaskKey)
+                .variables(Map.of("aprovadoManual", false, "statusFinal", "CONTA_NEGADA"))
+                .send()
+                .join();
+    }
+
     private Map<String, String> buscarVariaveisDaInstancia(Long processInstanceKey) {
         List<Variable> variables = camundaClient.newVariableSearchRequest()
                 .filter(f -> f.processInstanceKey(processInstanceKey))

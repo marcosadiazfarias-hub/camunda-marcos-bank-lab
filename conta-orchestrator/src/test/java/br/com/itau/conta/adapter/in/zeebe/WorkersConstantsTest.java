@@ -1,6 +1,7 @@
 package br.com.itau.conta.adapter.in.zeebe;
 
 import br.com.itau.conta.adapter.out.observability.PropostaMetrics;
+import br.com.itau.conta.adapter.out.persistence.AuditoriaPersistenceAdapter;
 import br.com.itau.conta.domain.exception.FraudeDetectadaException;
 import br.com.itau.conta.domain.model.PropostaConta;
 import br.com.itau.conta.domain.usecase.EfetivarContaUseCase;
@@ -46,9 +47,12 @@ class WorkersConstantsTest {
     @Mock
     private PropostaMetrics metrics;
 
+    @Mock
+    private AuditoriaPersistenceAdapter auditoriaAdapter;
+
     @Test
     void shouldHandleEfetivarContaWorkerAndReturnAccountDetails() {
-        EfetivarContaWorker worker = new EfetivarContaWorker(efetivarContaUseCase, metrics);
+        EfetivarContaWorker worker = new EfetivarContaWorker(efetivarContaUseCase, metrics, auditoriaAdapter);
         when(job.getVariablesAsMap()).thenReturn(Map.of(
                 "propostaId", "prop-10",
                 "cpf", "12345678901",
@@ -66,7 +70,7 @@ class WorkersConstantsTest {
     @Test
     @SuppressWarnings("unchecked")
     void shouldCompleteJobWhenValidarFraudeSucceeds() {
-        ValidarFraudeWorker worker = new ValidarFraudeWorker(validarFraudeUseCase, metrics);
+        ValidarFraudeWorker worker = new ValidarFraudeWorker(validarFraudeUseCase, metrics, auditoriaAdapter);
         CompleteJobCommandStep1 completeStep = mock(CompleteJobCommandStep1.class);
         CamundaFuture<CompleteJobResponse> future = mock(CamundaFuture.class);
 
@@ -91,7 +95,7 @@ class WorkersConstantsTest {
     @Test
     @SuppressWarnings("unchecked")
     void shouldThrowZeebeBpmnErrorWhenFraudeDetectada() {
-        ValidarFraudeWorker worker = new ValidarFraudeWorker(validarFraudeUseCase, metrics);
+        ValidarFraudeWorker worker = new ValidarFraudeWorker(validarFraudeUseCase, metrics, auditoriaAdapter);
         ThrowErrorCommandStep1 errorStep1 = mock(ThrowErrorCommandStep1.class);
         ThrowErrorCommandStep2 errorStep2 = mock(ThrowErrorCommandStep2.class);
         CamundaFuture<ThrowErrorResponse> future = mock(CamundaFuture.class);

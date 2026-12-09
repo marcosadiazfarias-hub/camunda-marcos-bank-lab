@@ -1,5 +1,6 @@
 package br.com.itau.conta.e2e;
 
+import br.com.itau.conta.adapter.in.web.PropostaStatusResponse;
 import br.com.itau.conta.domain.model.PropostaConta;
 import br.com.itau.conta.domain.usecase.EfetivarContaUseCase;
 import br.com.itau.conta.domain.usecase.ValidarFraudeUseCase;
@@ -131,5 +132,64 @@ class PropostaE2ETest {
                 .efetivar(argThat(p -> propostaId.equals(p.propostaId())));
         verify(validarFraudeUseCase, after(2_000).times(1))
                 .validar(argThat(p -> propostaId.equals(p.propostaId())));
+    }
+
+    @Test
+    void shouldDenyPropostaFromManualDeskEndToEnd() throws Exception {
+        String propostaId = "e2e-negar-" + UUID.randomUUID();
+        PropostaConta proposta = new PropostaConta(
+                propostaId,
+                "12345678901",
+                "Cliente E2E Negado",
+                new BigDecimal("3200.00")
+        );
+
+        var response = restTestClient.post().uri("/propostas").body(proposta).exchange();
+        response.expectStatus().isAccepted();
+
+        PropostaStatusResponse statusWithTask = null;
+        for (int i = 0; i < 20; i++) {
+            PropostaStatusResponse current = restTestClient.get()
+                    .uri("/propostas/" + propostaId + "/status")
+                    .exchange()
+                    .expectBody(PropostaStatusResponse.class)
+                    .returnResult()
+                    .getResponseBody();
+            if (current != null && current.userTaskKey() != null) {
+                statusWithTask = current;
+                break;
+            }
+            Thread.sleep(500);
+        }
+
+        assertThat(statusWithTask).isNotNull();
+        assertThat(statusWithTask.userTaskKey()).isNotNull();
+
+        var denyResponse = restTestClient.post()
+                .uri("/propostas/tarefas/" + statusWithTask.userTaskKey() + "/negar")
+                .exchange();
+        denyResponse.expectStatus().isOk();
+
+        PropostaStatusResponse finalStatus = null;
+        for (int i = 0; i < 20; i++) {
+            PropostaStatusResponse current = restTestClient.get()
+                    .uri("/propostas/" + propostaId + "/status")
+                    .exchange()
+                    .expectBody(PropostaStatusResponse.class)
+                    .returnResult()
+                    .getResponseBody();
+            if (current != null && "COMPLETED".equals(current.state())) {
+                finalStatus = current;
+                break;
+            }
+            Thread.sleep(500);
+        }
+
+        assertThat(finalStatus).isNotNull();
+        assertThat(finalStatus.state()).isEqualTo("COMPLETED");
+        assertThat(finalStatus.statusFinal()).isEqualTo("CONTA_NEGADA");
+        assertThat(finalStatus.numeroConta()).isNull();
+        verify(efetivarContaUseCase, after(2_000).never())
+                .efetivar(argThat(p -> propostaId.equals(p.propostaId())));
     }
 }

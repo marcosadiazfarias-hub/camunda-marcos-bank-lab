@@ -44,7 +44,8 @@
   display: flex;
   gap: 0.65rem;
 
-  a {
+  a,
+  .topbar-db-btn {
     color: #ffffff;
     text-decoration: none;
     font-size: 0.82rem;
@@ -53,6 +54,7 @@
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.12);
     border: 1px solid rgba(255, 255, 255, 0.2);
+    cursor: pointer;
     transition: background 0.2s ease, transform 0.2s ease;
 
     &:hover {
@@ -60,6 +62,11 @@
       border-color: var(--itau-orange);
       transform: translateY(-1px);
     }
+  }
+
+  .topbar-db-btn {
+    background: var(--itau-orange);
+    border-color: var(--itau-orange);
   }
 }
 
@@ -294,6 +301,12 @@
     color: #0b5d38;
   }
 
+  &.is-decision {
+    background: #fff8eb;
+    border: 1px solid rgba(199, 119, 0, 0.35);
+    color: #7d4a00;
+  }
+
   &.is-error {
     background: #fff2f2;
     border: 1px solid rgba(198, 40, 40, 0.3);
@@ -311,6 +324,22 @@
   border-radius: 14px;
   background: #f5f8ff;
   border: 1px solid rgba(0, 51, 153, 0.16);
+  transition: background 0.25s ease, border-color 0.25s ease;
+
+  &.is-approved {
+    background: #eefaf3;
+    border-color: rgba(13, 138, 82, 0.35);
+  }
+
+  &.is-denied {
+    background: #fff2f2;
+    border-color: rgba(198, 40, 40, 0.38);
+
+    .endpoint-pill {
+      background: rgba(198, 40, 40, 0.12);
+      color: var(--danger);
+    }
+  }
 
   h3 {
     margin: 0;
@@ -333,9 +362,20 @@
   color: var(--text-secondary);
 }
 
-.approve-btn {
+.task-actions,
+.table-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.task-actions {
   margin-top: 0.85rem;
-  width: 100%;
+}
+
+.approve-btn,
+.deny-btn {
+  flex: 1;
   padding: 0.7rem 1rem;
   border: none;
   border-radius: 10px;
@@ -343,6 +383,10 @@
   color: #ffffff;
   background: var(--itau-navy);
   cursor: pointer;
+}
+
+.deny-btn {
+  background: var(--danger);
 }
 
 .refresh-btn {
@@ -353,6 +397,67 @@
   margin: 0;
   font-size: 0.86rem;
   color: var(--text-secondary);
+}
+
+.active-tab {
+  background: var(--itau-navy);
+  color: #ffffff;
+}
+
+.audit-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+  font-size: 0.85rem;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgba(0, 16, 51, 0.62);
+  backdrop-filter: blur(6px);
+}
+
+.modal-dialog {
+  width: min(1100px, 100%);
+  max-height: 86vh;
+  overflow-y: auto;
+  margin-top: 0;
+}
+
+.modal-close-btn {
+  border-color: rgba(198, 40, 40, 0.3);
+  color: var(--danger);
+}
+
+.sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--itau-orange-dark);
+  }
+}
+
+.sort-arrow {
+  font-size: 0.85rem;
+  color: var(--itau-orange);
 }
 
 .history-table-wrap {

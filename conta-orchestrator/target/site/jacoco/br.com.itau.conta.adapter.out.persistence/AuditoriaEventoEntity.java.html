@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="pt"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuditoriaEventoEntity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">conta-orchestrator</a> &gt; <a href="index.source.html" class="el_package">br.com.itau.conta.adapter.out.persistence</a> &gt; <span class="el_source">AuditoriaEventoEntity.java</span></div><h1>AuditoriaEventoEntity.java</h1><pre class="source lang-java linenums">package br.com.itau.conta.adapter.out.persistence;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+import java.time.OffsetDateTime;
+
+@Entity
+@Table(name = &quot;auditoria_eventos&quot;)
+public class AuditoriaEventoEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = &quot;proposta_id&quot;, nullable = false, length = 120)
+    private String propostaId;
+
+    @Column(name = &quot;evento&quot;, nullable = false, length = 50)
+    private String evento;
+
+    @Column(name = &quot;detalhe&quot;, nullable = false, length = 500)
+    private String detalhe;
+
+    @Column(name = &quot;correlation_id&quot;, length = 80)
+    private String correlationId;
+
+    @Column(name = &quot;ocorrido_em&quot;, nullable = false)
+    private OffsetDateTime ocorridoEm;
+
+<span class="fc" id="L35">    protected AuditoriaEventoEntity() {</span>
+<span class="fc" id="L36">    }</span>
+
+    public AuditoriaEventoEntity(
+            String propostaId,
+            String evento,
+            String detalhe,
+            String correlationId,
+<span class="fc" id="L43">            OffsetDateTime ocorridoEm) {</span>
+<span class="fc" id="L44">        this.propostaId = propostaId;</span>
+<span class="fc" id="L45">        this.evento = evento;</span>
+<span class="fc" id="L46">        this.detalhe = detalhe;</span>
+<span class="fc" id="L47">        this.correlationId = correlationId;</span>
+<span class="fc" id="L48">        this.ocorridoEm = ocorridoEm;</span>
+<span class="fc" id="L49">    }</span>
+
+    public Long getId() {
+<span class="fc" id="L52">        return id;</span>
+    }
+
+    public String getPropostaId() {
+<span class="fc" id="L56">        return propostaId;</span>
+    }
+
+    public String getEvento() {
+<span class="fc" id="L60">        return evento;</span>
+    }
+
+    public String getDetalhe() {
+<span class="fc" id="L64">        return detalhe;</span>
+    }
+
+    public String getCorrelationId() {
+<span class="fc" id="L68">        return correlationId;</span>
+    }
+
+    public OffsetDateTime getOcorridoEm() {
+<span class="fc" id="L72">        return ocorridoEm;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

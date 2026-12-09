@@ -15,6 +15,9 @@
       </div>
 
       <nav class="topbar-links" aria-label="Links de monitoramento">
+        <button type="button" class="topbar-db-btn" (click)="abrirConferenciaBanco()">
+          Auditoria
+        </button>
         <a href="http://localhost:8080/operate" target="_blank" rel="noopener noreferrer">Operate</a>
         <a href="http://localhost:8080/tasklist" target="_blank" rel="noopener noreferrer">Tasklist</a>
       </nav>
@@ -105,17 +108,29 @@
         </form>
 
         @if (feedback(); as msg) {
-          <div class="feedback-banner" [class.is-success]="msg.sucesso" [class.is-error]="!msg.sucesso" role="status">
-            <strong>{{ msg.sucesso ? 'Requisicao Aceita' : 'Falha no Envio' }}</strong>
+          <div
+            class="feedback-banner"
+            [class.is-success]="msg.tipo === 'success'"
+            [class.is-decision]="msg.tipo === 'decision'"
+            [class.is-error]="msg.tipo === 'error'"
+            role="status"
+          >
+            <strong>{{ msg.titulo }}</strong>
             <p>{{ msg.texto }}</p>
           </div>
         }
 
         @if (statusAtual(); as status) {
-          <div class="live-status-box">
+          <div
+            class="live-status-box"
+            [class.is-denied]="status.statusFinal === 'CONTA_NEGADA'"
+            [class.is-approved]="!!status.numeroConta"
+          >
             <div class="panel-title">
               <h3>Status ao Vivo da Instancia</h3>
-              <span class="endpoint-pill">{{ status.state }}</span>
+              <span class="endpoint-pill">{{
+                status.statusFinal === 'CONTA_NEGADA' ? 'NEGADA' : status.state
+              }}</span>
             </div>
             <div class="status-metrics">
               <div>
@@ -124,18 +139,35 @@
               </div>
               <div>
                 <span class="metric-label">Conta Gerada</span>
-                <strong class="mono">{{ status.numeroConta || (status.antifraudeOk === false ? 'Rejeitada' : 'Pendente') }}</strong>
+                <strong class="mono">{{
+                  status.numeroConta ||
+                    (status.statusFinal === 'CONTA_NEGADA'
+                      ? 'Negada pela Mesa'
+                      : status.antifraudeOk === false
+                        ? 'Rejeitada'
+                        : 'Pendente')
+                }}</strong>
               </div>
             </div>
             @if (status.userTaskKey; as taskKey) {
-              <button
-                type="button"
-                class="approve-btn"
-                [disabled]="aprovandoTaskKey() === taskKey"
-                (click)="aprovarTarefa(taskKey, status.propostaId)"
-              >
-                {{ aprovandoTaskKey() === taskKey ? 'Aprovando...' : 'Aprovar Renda Manualmente (Task #' + taskKey + ')' }}
-              </button>
+              <div class="task-actions">
+                <button
+                  type="button"
+                  class="approve-btn"
+                  [disabled]="aprovandoTaskKey() === taskKey"
+                  (click)="aprovarTarefa(taskKey, status.propostaId)"
+                >
+                  {{ aprovandoTaskKey() === taskKey ? 'Processando...' : 'Aprovar Renda (Task #' + taskKey + ')' }}
+                </button>
+                <button
+                  type="button"
+                  class="deny-btn"
+                  [disabled]="aprovandoTaskKey() === taskKey"
+                  (click)="negarTarefa(taskKey, status.propostaId)"
+                >
+                  {{ aprovandoTaskKey() === taskKey ? 'Processando...' : 'Negar Abertura' }}
+                </button>
+              </div>
             }
           </div>
         }
@@ -182,14 +214,24 @@
                   <td>{{ task.nomeCliente }}</td>
                   <td>{{ task.rendaMensal }}</td>
                   <td>
-                    <button
-                      type="button"
-                      class="preset-btn"
-                      [disabled]="aprovandoTaskKey() === task.userTaskKey"
-                      (click)="aprovarTarefa(task.userTaskKey, task.propostaId)"
-                    >
-                      {{ aprovandoTaskKey() === task.userTaskKey ? 'Aprovando...' : 'Aprovar e Efetivar' }}
-                    </button>
+                    <div class="table-actions">
+                      <button
+                        type="button"
+                        class="preset-btn"
+                        [disabled]="aprovandoTaskKey() === task.userTaskKey"
+                        (click)="aprovarTarefa(task.userTaskKey, task.propostaId)"
+                      >
+                        {{ aprovandoTaskKey() === task.userTaskKey ? 'Processando...' : 'Aprovar e Efetivar' }}
+                      </button>
+                      <button
+                        type="button"
+                        class="preset-btn preset-danger"
+                        [disabled]="aprovandoTaskKey() === task.userTaskKey"
+                        (click)="negarTarefa(task.userTaskKey, task.propostaId)"
+                      >
+                        Negar Abertura
+                      </button>
+                    </div>
                   </td>
                 </tr>
               }
@@ -198,6 +240,243 @@
         </div>
       }
     </section>
+
+    @if (modalAuditoriaAberto()) {
+      <div
+        class="modal-backdrop"
+        (click)="fecharModalAuditoria()"
+        (keydown.escape)="fecharModalAuditoria()"
+      >
+        <section
+          id="banco-auditoria"
+          class="modal-dialog history-panel"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Auditoria e Historico PostgreSQL"
+          (click)="$event.stopPropagation()"
+        >
+          <div class="print-report-header">
+            <h1>Banco Marcos — Relatorio de Auditoria &amp; Historico (PostgreSQL)</h1>
+          </div>
+
+          <div class="panel-title">
+            <h2>Auditoria &amp; Historico Persistido (PostgreSQL)</h2>
+            <div class="table-actions">
+              <button
+                type="button"
+                class="preset-btn"
+                [class.active-tab]="abaBanco() === 'historico'"
+                (click)="selecionarAbaBanco('historico')"
+              >
+                Historico ({{ historicoBanco().length }})
+              </button>
+              <button
+                type="button"
+                class="preset-btn"
+                [class.active-tab]="abaBanco() === 'auditoria'"
+                (click)="selecionarAbaBanco('auditoria')"
+              >
+                Trilha de Auditoria ({{ auditoriaEventos().length }})
+              </button>
+              <button type="button" class="ghost-btn refresh-btn" (click)="atualizarBanco()">
+                Atualizar Banco
+              </button>
+              <button
+                type="button"
+                class="ghost-btn refresh-btn modal-print-btn"
+                (click)="imprimirAuditoria()"
+              >
+                Imprimir
+              </button>
+              <button
+                type="button"
+                class="ghost-btn refresh-btn modal-close-btn"
+                aria-label="Fechar modal de auditoria"
+                (click)="fecharModalAuditoria()"
+              >
+                Fechar
+              </button>
+            </div>
+          </div>
+
+          @if (abaBanco() === 'historico') {
+            @if (historicoBanco().length === 0) {
+              <p class="empty-tasks">Nenhum registro persistido no PostgreSQL ainda.</p>
+            } @else {
+              <div class="history-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>
+                        <button type="button" class="sort-btn" (click)="ordenarHistorico('propostaId')">
+                          Proposta ID
+                          @if (sortHistCol() === 'propostaId') {
+                            <span class="sort-arrow">{{ sortHistDir() === 'asc' ? '↑' : '↓' }}</span>
+                          }
+                        </button>
+                      </th>
+                      <th>
+                        <button type="button" class="sort-btn" (click)="ordenarHistorico('nomeCliente')">
+                          Cliente
+                          @if (sortHistCol() === 'nomeCliente') {
+                            <span class="sort-arrow">{{ sortHistDir() === 'asc' ? '↑' : '↓' }}</span>
+                          }
+                        </button>
+                      </th>
+                      <th>
+                        <button type="button" class="sort-btn" (click)="ordenarHistorico('cpfMascarado')">
+                          CPF
+                          @if (sortHistCol() === 'cpfMascarado') {
+                            <span class="sort-arrow">{{ sortHistDir() === 'asc' ? '↑' : '↓' }}</span>
+                          }
+                        </button>
+                      </th>
+                      <th>
+                        <button type="button" class="sort-btn" (click)="ordenarHistorico('rendaMensal')">
+                          Renda
+                          @if (sortHistCol() === 'rendaMensal') {
+                            <span class="sort-arrow">{{ sortHistDir() === 'asc' ? '↑' : '↓' }}</span>
+                          }
+                        </button>
+                      </th>
+                      <th>
+                        <button type="button" class="sort-btn" (click)="ordenarHistorico('status')">
+                          Status
+                          @if (sortHistCol() === 'status') {
+                            <span class="sort-arrow">{{ sortHistDir() === 'asc' ? '↑' : '↓' }}</span>
+                          }
+                        </button>
+                      </th>
+                      <th>
+                        <button type="button" class="sort-btn" (click)="ordenarHistorico('numeroConta')">
+                          Conta
+                          @if (sortHistCol() === 'numeroConta') {
+                            <span class="sort-arrow">{{ sortHistDir() === 'asc' ? '↑' : '↓' }}</span>
+                          }
+                        </button>
+                      </th>
+                      <th>
+                        <button type="button" class="sort-btn" (click)="ordenarHistorico('atualizadoEm')">
+                          Atualizado
+                          @if (sortHistCol() === 'atualizadoEm') {
+                            <span class="sort-arrow">{{ sortHistDir() === 'asc' ? '↑' : '↓' }}</span>
+                          }
+                        </button>
+                      </th>
+                      <th>Auditoria</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of historicoOrdenado(); track row.propostaId) {
+                      <tr>
+                        <td class="mono">{{ row.propostaId }}</td>
+                        <td>{{ row.nomeCliente }}</td>
+                        <td class="mono">{{ row.cpfMascarado }}</td>
+                        <td>{{ row.rendaMensal | currency: 'BRL' : 'symbol' : '1.2-2' }}</td>
+                        <td><span class="endpoint-pill">{{ row.status }}</span></td>
+                        <td class="mono">{{ row.numeroConta || '-' }}</td>
+                        <td>{{ row.atualizadoEm | date: 'dd/MM HH:mm:ss' }}</td>
+                        <td>
+                          <button
+                            type="button"
+                            class="preset-btn"
+                            (click)="verAuditoriaProposta(row.propostaId)"
+                          >
+                            Ver Eventos
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          } @else {
+            @if (filtroAuditoria()) {
+              <div class="audit-filter-bar">
+                <span>Filtrando por: <strong class="mono">{{ filtroAuditoria() }}</strong></span>
+                <button type="button" class="ghost-btn refresh-btn" (click)="limparFiltroAuditoria()">
+                  Limpar Filtro
+                </button>
+              </div>
+            }
+
+            @if (auditoriaEventos().length === 0) {
+              <p class="empty-tasks">Nenhum evento de auditoria encontrado.</p>
+            } @else {
+              <div class="history-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>
+                        <button type="button" class="sort-btn" (click)="ordenarAuditoria('id')">
+                          ID
+                          @if (sortAuditCol() === 'id') {
+                            <span class="sort-arrow">{{ sortAuditDir() === 'asc' ? '↑' : '↓' }}</span>
+                          }
+                        </button>
+                      </th>
+                      <th>
+                        <button type="button" class="sort-btn" (click)="ordenarAuditoria('propostaId')">
+                          Proposta ID
+                          @if (sortAuditCol() === 'propostaId') {
+                            <span class="sort-arrow">{{ sortAuditDir() === 'asc' ? '↑' : '↓' }}</span>
+                          }
+                        </button>
+                      </th>
+                      <th>
+                        <button type="button" class="sort-btn" (click)="ordenarAuditoria('evento')">
+                          Evento
+                          @if (sortAuditCol() === 'evento') {
+                            <span class="sort-arrow">{{ sortAuditDir() === 'asc' ? '↑' : '↓' }}</span>
+                          }
+                        </button>
+                      </th>
+                      <th>
+                        <button type="button" class="sort-btn" (click)="ordenarAuditoria('detalhe')">
+                          Detalhe
+                          @if (sortAuditCol() === 'detalhe') {
+                            <span class="sort-arrow">{{ sortAuditDir() === 'asc' ? '↑' : '↓' }}</span>
+                          }
+                        </button>
+                      </th>
+                      <th>
+                        <button type="button" class="sort-btn" (click)="ordenarAuditoria('correlationId')">
+                          Correlation ID
+                          @if (sortAuditCol() === 'correlationId') {
+                            <span class="sort-arrow">{{ sortAuditDir() === 'asc' ? '↑' : '↓' }}</span>
+                          }
+                        </button>
+                      </th>
+                      <th>
+                        <button type="button" class="sort-btn" (click)="ordenarAuditoria('ocorridoEm')">
+                          Horario
+                          @if (sortAuditCol() === 'ocorridoEm') {
+                            <span class="sort-arrow">{{ sortAuditDir() === 'asc' ? '↑' : '↓' }}</span>
+                          }
+                        </button>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (ev of auditoriaOrdenada(); track ev.id) {
+                      <tr>
+                        <td class="mono">#{{ ev.id }}</td>
+                        <td class="mono">{{ ev.propostaId }}</td>
+                        <td><span class="endpoint-pill">{{ ev.evento }}</span></td>
+                        <td>{{ ev.detalhe }}</td>
+                        <td class="mono">{{ ev.correlationId || '-' }}</td>
+                        <td>{{ ev.ocorridoEm | date: 'dd/MM HH:mm:ss' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          }
+        </section>
+      </div>
+    }
 
     @if (historico().length > 0) {
       <section class="history-panel" aria-label="Historico de envios da sessao">

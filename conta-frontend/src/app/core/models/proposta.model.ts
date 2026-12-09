@@ -37,3 +37,23 @@ export interface PropostaHistoricoItem {
   sucesso: boolean;
   enviadaEm: Date;
 }
+
+export interface PropostaHistoricoPersistido {
+  propostaId: string;
+  cpfMascarado: string;
+  nomeCliente: string;
+  rendaMensal: number;
+  status: string;
+  numeroConta: string | null;
+  criadoEm: string;
+  atualizadoEm: string;
+}
+
+export interface AuditoriaEvento {
+  id: number;
+  propostaId: string;
+  evento: string;
+  detalhe: string;
+  correlationId: string | null;
+  ocorridoEm: string;
+}

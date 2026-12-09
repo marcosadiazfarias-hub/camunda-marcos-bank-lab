@@ -52,7 +52,7 @@ export class BpmnFlow3dComponent {
         detalhe: isFraude
           ? 'Fluxo desviado para EndEvent Conta Rejeitada.'
           : isManual
-            ? 'Renda inferior a R$ 5.000 encaminha para Tasklist.'
+            ? 'Renda inferior a R$ 5.000: mesa decide aprovar ou negar abertura.'
             : 'Renda >= R$ 5.000 segue direto para efetivacao.',
         ativo: !isFraude
       },

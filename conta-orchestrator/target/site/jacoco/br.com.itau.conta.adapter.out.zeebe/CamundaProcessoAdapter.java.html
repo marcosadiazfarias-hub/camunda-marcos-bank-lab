@@ -90,25 +90,32 @@ public class CamundaProcessoAdapter {
 <span class="fc" id="L90">                .join();</span>
 <span class="fc" id="L91">    }</span>
 
-    private Map&lt;String, String&gt; buscarVariaveisDaInstancia(Long processInstanceKey) {
-<span class="fc" id="L94">        List&lt;Variable&gt; variables = camundaClient.newVariableSearchRequest()</span>
-<span class="fc" id="L95">                .filter(f -&gt; f.processInstanceKey(processInstanceKey))</span>
+    public void negarTarefaManual(long userTaskKey) {
+<span class="fc" id="L94">        camundaClient.newCompleteUserTaskCommand(userTaskKey)</span>
+<span class="fc" id="L95">                .variables(Map.of(&quot;aprovadoManual&quot;, false, &quot;statusFinal&quot;, &quot;CONTA_NEGADA&quot;))</span>
 <span class="fc" id="L96">                .send()</span>
-<span class="fc" id="L97">                .join()</span>
-<span class="fc" id="L98">                .items();</span>
+<span class="fc" id="L97">                .join();</span>
+<span class="fc" id="L98">    }</span>
 
-<span class="fc" id="L100">        Map&lt;String, String&gt; result = new HashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L101" title="All 2 branches covered.">        for (Variable variable : variables) {</span>
-<span class="fc" id="L102">            result.put(variable.getName(), unquote(variable.getValue()));</span>
-<span class="fc" id="L103">        }</span>
-<span class="fc" id="L104">        return result;</span>
+    private Map&lt;String, String&gt; buscarVariaveisDaInstancia(Long processInstanceKey) {
+<span class="fc" id="L101">        List&lt;Variable&gt; variables = camundaClient.newVariableSearchRequest()</span>
+<span class="fc" id="L102">                .filter(f -&gt; f.processInstanceKey(processInstanceKey))</span>
+<span class="fc" id="L103">                .send()</span>
+<span class="fc" id="L104">                .join()</span>
+<span class="fc" id="L105">                .items();</span>
+
+<span class="fc" id="L107">        Map&lt;String, String&gt; result = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L108" title="All 2 branches covered.">        for (Variable variable : variables) {</span>
+<span class="fc" id="L109">            result.put(variable.getName(), unquote(variable.getValue()));</span>
+<span class="fc" id="L110">        }</span>
+<span class="fc" id="L111">        return result;</span>
     }
 
     private String unquote(String raw) {
-<span class="fc bfc" id="L108" title="All 8 branches covered.">        if (raw != null &amp;&amp; raw.length() &gt;= 2 &amp;&amp; raw.startsWith(&quot;\&quot;&quot;) &amp;&amp; raw.endsWith(&quot;\&quot;&quot;)) {</span>
-<span class="fc" id="L109">            return raw.substring(1, raw.length() - 1);</span>
+<span class="fc bfc" id="L115" title="All 8 branches covered.">        if (raw != null &amp;&amp; raw.length() &gt;= 2 &amp;&amp; raw.startsWith(&quot;\&quot;&quot;) &amp;&amp; raw.endsWith(&quot;\&quot;&quot;)) {</span>
+<span class="fc" id="L116">            return raw.substring(1, raw.length() - 1);</span>
         }
-<span class="fc" id="L111">        return raw;</span>
+<span class="fc" id="L118">        return raw;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

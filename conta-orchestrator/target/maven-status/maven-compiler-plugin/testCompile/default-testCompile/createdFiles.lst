@@ -1,3 +1,4 @@
+br\com\itau\conta\e2e\PropostaE2ETest.class
 br\com\itau\conta\adapter\out\observability\CamundaHealthIndicatorTest.class
 br\com\itau\conta\integration\PropostaControllerIntegrationTest.class
 br\com\itau\conta\domain\model\PropostaContaTest.class
@@ -12,3 +13,4 @@ br\com\itau\conta\adapter\out\observability\PropostaMetricsTest.class
 br\com\itau\conta\adapter\out\zeebe\CamundaProcessoAdapterTest.class
 br\com\itau\conta\domain\exception\FraudeDetectadaExceptionTest.class
 br\com\itau\conta\domain\usecase\UseCasesContractTest.class
+br\com\itau\conta\adapter\out\persistence\AuditoriaPersistenceAdapterTest.class

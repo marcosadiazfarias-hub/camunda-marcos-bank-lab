@@ -1,6 +1,14 @@
 spring:
   application:
     name: conta-orchestrator
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/conta_db}
+    username: ${DB_USER:conta_user}
+    password: ${DB_PASSWORD:conta_pass}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
 
 server:
   port: 8090

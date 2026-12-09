@@ -50,3 +50,53 @@ input {
     transition-duration: 0.01ms !important;
   }
 }
+
+.print-report-header {
+  display: none;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+
+  .topbar,
+  .hero-intro,
+  .workspace-grid,
+  .main-content > .history-panel,
+  .modal-dialog .table-actions,
+  .modal-dialog .audit-filter-bar button,
+  .modal-dialog th:last-child,
+  .modal-dialog td:last-child .preset-btn {
+    display: none !important;
+  }
+
+  .modal-backdrop {
+    position: static !important;
+    padding: 0 !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+  }
+
+  .modal-dialog {
+    width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  .print-report-header {
+    display: block !important;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #003399;
+
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      color: #00184d;
+    }
+  }
+}

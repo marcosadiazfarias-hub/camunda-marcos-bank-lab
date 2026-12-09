@@ -237,6 +237,17 @@ class CamundaProcessoAdapterTest {
 
         verify(completeStep).send();
         verify(completeFuture).join();
+
+        CompleteUserTaskCommandStep1 denyStep = mock(CompleteUserTaskCommandStep1.class);
+        CamundaFuture<CompleteUserTaskResponse> denyFuture = mock(CamundaFuture.class);
+        when(camundaClient.newCompleteUserTaskCommand(501L)).thenReturn(denyStep);
+        when(denyStep.variables(Map.of("aprovadoManual", false, "statusFinal", "CONTA_NEGADA"))).thenReturn(denyStep);
+        when(denyStep.send()).thenReturn(denyFuture);
+
+        adapter.negarTarefaManual(501L);
+
+        verify(denyStep).send();
+        verify(denyFuture).join();
     }
 
     private Variable mockVar(String name, String value, Long processInstanceKey) {

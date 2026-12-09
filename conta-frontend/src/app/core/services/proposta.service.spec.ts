@@ -50,4 +50,56 @@ describe('PropostaService', () => {
     req.flush('Proposta enviada ao Zeebe: PROP-100', { status: 202, statusText: 'Accepted' });
     expect(resultadoSucesso).toBe(true);
   });
+
+  it('should call approve and deny task endpoints', () => {
+    let approved = false;
+    let denied = false;
+
+    service.aprovarTarefa(10).subscribe((ok) => (approved = ok));
+    const approveReq = httpMock.expectOne('/propostas/tarefas/10/aprovar');
+    expect(approveReq.request.method).toBe('POST');
+    approveReq.flush('Tarefa aprovada: 10');
+
+    service.negarTarefa(11).subscribe((ok) => (denied = ok));
+    const denyReq = httpMock.expectOne('/propostas/tarefas/11/negar');
+    expect(denyReq.request.method).toBe('POST');
+    denyReq.flush('Tarefa negada: 11');
+
+    expect(approved).toBe(true);
+    expect(denied).toBe(true);
+  });
+
+  it('should fetch persisted historico and auditoria', () => {
+    let historicoCount = 0;
+    let auditoriaCount = 0;
+
+    service.listarHistoricoPersistido().subscribe((items) => (historicoCount = items.length));
+    httpMock.expectOne('/propostas/historico').flush([
+      {
+        propostaId: 'PROP-1',
+        cpfMascarado: '123.***.***-01',
+        nomeCliente: 'Ana',
+        rendaMensal: 8000,
+        status: 'CONTA_ABERTA',
+        numeroConta: '341-1234ABCD',
+        criadoEm: '2026-12-09T10:00:00Z',
+        atualizadoEm: '2026-12-09T10:00:05Z'
+      }
+    ]);
+
+    service.listarAuditoria('PROP-1').subscribe((events) => (auditoriaCount = events.length));
+    httpMock.expectOne('/propostas/auditoria?propostaId=PROP-1').flush([
+      {
+        id: 1,
+        propostaId: 'PROP-1',
+        evento: 'CONTA_EFETIVADA',
+        detalhe: 'Conta aberta: 341-1234ABCD',
+        correlationId: 'corr-1',
+        ocorridoEm: '2026-12-09T10:00:05Z'
+      }
+    ]);
+
+    expect(historicoCount).toBe(1);
+    expect(auditoriaCount).toBe(1);
+  });
 });
