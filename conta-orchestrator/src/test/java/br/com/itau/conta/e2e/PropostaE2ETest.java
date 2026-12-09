@@ -18,6 +18,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Objects;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -163,10 +164,11 @@ class PropostaE2ETest {
         }
 
         assertThat(statusWithTask).isNotNull();
-        assertThat(statusWithTask.userTaskKey()).isNotNull();
+        Long userTaskKey = Objects.requireNonNull(statusWithTask).userTaskKey();
+        assertThat(userTaskKey).isNotNull();
 
         var denyResponse = restTestClient.post()
-                .uri("/propostas/tarefas/" + statusWithTask.userTaskKey() + "/negar")
+                .uri("/propostas/tarefas/" + userTaskKey + "/negar")
                 .exchange();
         denyResponse.expectStatus().isOk();
 
@@ -186,9 +188,10 @@ class PropostaE2ETest {
         }
 
         assertThat(finalStatus).isNotNull();
-        assertThat(finalStatus.state()).isEqualTo("COMPLETED");
-        assertThat(finalStatus.statusFinal()).isEqualTo("CONTA_NEGADA");
-        assertThat(finalStatus.numeroConta()).isNull();
+        PropostaStatusResponse completedStatus = Objects.requireNonNull(finalStatus);
+        assertThat(completedStatus.state()).isEqualTo("COMPLETED");
+        assertThat(completedStatus.statusFinal()).isEqualTo("CONTA_NEGADA");
+        assertThat(completedStatus.numeroConta()).isNull();
         verify(efetivarContaUseCase, after(2_000).never())
                 .efetivar(argThat(p -> propostaId.equals(p.propostaId())));
     }
